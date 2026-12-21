@@ -151,6 +151,7 @@
   .place-item:hover{border-color:var(--ochre);background:#fff;}
   .place-item h4{margin:0 0 3px;font-size:14.5px;font-family:'Fraunces',serif;font-weight:500;color:var(--charcoal);display:flex;align-items:center;gap:6px;}
   .place-item .town{font-size:12px;color:var(--muted);}
+  .place-item .addr{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.35;}
 
   .thread{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:14px;box-shadow:var(--shadow);overflow:hidden;}
   .thread-head{padding:18px 20px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;cursor:pointer;}
@@ -633,11 +634,6 @@ const townCoords = {
 };
 const townNames = Object.keys(townCoords).sort();
 
-function jitter(latlng, i){
-  const dx = ((i*37)%9-4)*0.0035;
-  const dy = ((i*53)%9-4)*0.0035;
-  return [latlng[0]+dx, latlng[1]+dy];
-}
 function haversineMiles(lat1,lon1,lat2,lon2){
   const R=3958.8, toRad=x=>x*Math.PI/180;
   const dLat=toRad(lat2-lat1), dLon=toRad(lon2-lon1);
@@ -645,56 +641,99 @@ function haversineMiles(lat1,lon1,lat2,lon2){
   return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
 }
 
+// Places to go. Each entry: name, town, category, full address, latitude, longitude.
+// Coordinates come from each address's postcode (postcodes.io); places with no
+// postcode of their own (commons, Devil's Dyke, Hove Lagoon) use their car park.
+// Places that share a postcode are nudged slightly apart so both pins can be tapped.
 const rawPlaces = [
-  ["Washbrooks","Hurstpierpoint","outdoor"],["Fishers Farm","Billingshurst","outdoor"],
-  ["Blackberry Farm","Whitesmith","outdoor"],["Sharnfold Farm","Eastbourne","outdoor"],
-  ["Bocketts Farm","Leatherhead","outdoor"],["Godstone Farm","Godstone","outdoor"],
-  ["Priory Farm","Nutfield","outdoor"],["Oaks Poultry Farm","Ditchling","outdoor"],
-  ["Chobham Adventure Farm","Woking","outdoor"],["Latchetts Farm","Furners Green","outdoor"],
-  ["Middle Farm","Firle","outdoor"],["Knockhatch","Hailsham","outdoor"],
-  ["Drusillas","Alfriston","outdoor"],["Hobbledown","Epsom","outdoor"],
-  ["Diggerland","Medway","outdoor"],["Chessington World of Adventures","Chessington","outdoor"],
-  ["Paultons Park","Romsey","outdoor"],["Legoland Windsor","Windsor","outdoor"],
-  ["Tilgate Park","Crawley","outdoor"],["British Wildlife Centre","Lingfield","outdoor"],
-  ["Ferring Country Centre","Worthing","outdoor"],["Aldingbourne Country Centre","Chichester","outdoor"],
-  ["Rare Breeds Centre","Ashford","outdoor"],["WWT Arundel","Arundel","outdoor"],
-  ["The Look Out Discovery Centre","Bracknell","outdoor"],["Stoneywish Nature Reserve","Ditchling","outdoor"],
-  ["Woods Mill Nature Reserve","Henfield","outdoor"],["Raystede","Ringmer","outdoor"],
-  ["Butterfly Garden","Ditchling","outdoor"],["Sea Life Centre","Brighton","outdoor"],
-  ["Blue Reef Aquarium","Hastings","outdoor"],["Harbour Park Amusements","Littlehampton","outdoor"],
-  ["Funland","Hayling Island","outdoor"],["Brighton i360","Brighton","outdoor"],
-  ["Brighton Pier","Brighton","outdoor"],["East Cliff Funicular Railway","Hastings","outdoor"],
-  ["Smugglers Caves","Hastings","outdoor"],["Weald & Downland Living Museum","Chichester","outdoor"],
-  ["The Triangle","Burgess Hill","outdoor"],["The Dolphin Leisure Centre","Haywards Heath","outdoor"],
-  ["Kings Centre","East Grinstead","outdoor"],["National Trust: Nymans","Handcross","outdoor"],
-  ["National Trust: Wakehurst","Ardingly","outdoor"],["National Trust: Sheffield Park","Uckfield","outdoor"],
-  ["National Trust: Bodiam Castle","Bodiam","outdoor"],["National Trust: Devil's Dyke","Brighton","outdoor"],
-  ["Hove Lagoon","Hove","outdoor"],["Hove Park","Hove","outdoor"],
-  ["Preston Park","Brighton","outdoor"],["Carden Park","Brighton","outdoor"],
-  ["Southwater Country Park","Southwater","outdoor"],["Buchan Park","Crawley","outdoor"],
-  ["Ditchling Common","Ditchling","outdoor"],["Chailey Common","Chailey","outdoor"],
-  ["Beech Hurst Gardens","Haywards Heath","outdoor"],["Arundel Castle","Arundel","outdoor"],
-  ["Highdown Gardens","Worthing","outdoor"],["Amberley Museum","Amberley","outdoor"],
-  ["West Dean Gardens","Chichester","outdoor"],["Southdowns Nurseries","Haywards Heath","outdoor"],
-  ["Notcutts Garden Centre","Crawley","outdoor"],["Swains Farm Shop","Haywards Heath","outdoor"],
-  ["Garden Thyme","Haywards Heath","outdoor"],["Camelia Botnar","Cowfold","outdoor"],
-  ["Paradise Park","Newhaven","outdoor"],
-  ["Little Town","Horsham","indoor"],["Monkey Bizness","Lewes","indoor"],
-  ["Monkey Bizz","Ashford","indoor"],["Sharkys","Henfield","indoor"],
-  ["Treasure Chest","Crawley","indoor"],["Space Station","Lancing","indoor"],
-  ["Barneys","Uckfield","indoor"],["Doves Play Barn","Furners Green","indoor"],
-  ["Doves Inflatables","Furners Green","indoor"],["Jumpin","Burgess Hill","indoor"],
-  ["Let's Explore","Horley","indoor"],["Out Of Bounds","Angmering","indoor"],
-  ["Little Lewes","Lewes","cafe"],["Activity Cafe","Burgess Hill","cafe"],
-  ["Playcafe","Brighton","cafe"],["Cjs Play Cafe","Crawley","cafe"],
-  ["Lancing Beach","Lancing","beach"],["Hayling Island Beach","Hayling Island","beach"],
-  ["Shoreham Beach","Shoreham-by-Sea","beach"]
+  ["Washbrooks", "Hurstpierpoint", "outdoor", "Brighton Road, Hurstpierpoint, West Sussex BN6 9EF", 50.92871, -0.18087],
+  ["Fishers Farm", "Billingshurst", "outdoor", "Newpound Lane, Wisborough Green, Billingshurst, West Sussex RH14 0EG", 51.03018, -0.49346],
+  ["Blackberry Farm", "Whitesmith", "outdoor", "Whitesmith, Lewes, East Sussex BN8 6JD", 50.9073, 0.16952],
+  ["Sharnfold Farm", "Eastbourne", "outdoor", "Hailsham Road, Stone Cross, Pevensey, East Sussex BN24 5BU", 50.8234, 0.28519],
+  ["Bocketts Farm", "Leatherhead", "outdoor", "Young Street, Fetcham, Leatherhead, Surrey KT22 9BS", 51.28451, -0.33406],
+  ["Godstone Farm", "Godstone", "outdoor", "Tilburstow Hill Road, Godstone, Surrey RH9 8LX", 51.24415, -0.06515],
+  ["Priory Farm", "Nutfield", "outdoor", "Sandy Lane, South Nutfield, Redhill, Surrey RH1 4EJ", 51.2346, -0.13583],
+  ["Oaks Poultry Farm", "Ditchling", "outdoor", "Common Lane, Ditchling, East Sussex BN6 8TN", 50.9382, -0.10532],
+  ["Chobham Adventure Farm", "Woking", "outdoor", "Bagshot Road, Chobham, Woking, Surrey GU24 8DB", 51.34626, -0.60833],
+  ["Latchetts Farm", "Furners Green", "outdoor", "Heaven Farm, Furners Green, Uckfield, East Sussex TN22 3RG", 51.01936, 0.00403],
+  ["Middle Farm", "Firle", "outdoor", "Lewes Road, Firle, Lewes, East Sussex BN8 6LJ", 50.84739, 0.1221],
+  ["Knockhatch", "Hailsham", "outdoor", "Hailsham Bypass, Hailsham, East Sussex BN27 3GD", 50.86345, 0.23237],
+  ["Drusillas", "Alfriston", "outdoor", "Alfriston Road, Alfriston, East Sussex BN26 5QS", 50.82046, 0.16383],
+  ["Hobbledown", "Epsom", "outdoor", "Horton Lane, Epsom, Surrey KT19 8PT", 51.34566, -0.28616],
+  ["Diggerland", "Medway", "outdoor", "Medway Valley Leisure Park, Roman Way, Strood, Kent ME2 2NU", 51.38353, 0.48022],
+  ["Chessington World of Adventures", "Chessington", "outdoor", "Leatherhead Road, Chessington, Surrey KT9 2NE", 51.3486, -0.31476],
+  ["Paultons Park", "Romsey", "outdoor", "Ower, Romsey, Hampshire SO51 6AL", 50.9479, -1.54744],
+  ["Legoland Windsor", "Windsor", "outdoor", "Winkfield Road, Windsor, Berkshire SL4 4AY", 51.46281, -0.64774],
+  ["Tilgate Park", "Crawley", "outdoor", "Tilgate Drive, Crawley, West Sussex RH10 5PG", 51.09734, -0.1761],
+  ["British Wildlife Centre", "Lingfield", "outdoor", "Eastbourne Road, Newchapel, Lingfield, Surrey RH7 6LF", 51.1715, -0.04914],
+  ["Ferring Country Centre", "Worthing", "outdoor", "Rife Way, Ferring, Worthing, West Sussex BN12 5JZ", 50.81455, -0.45329],
+  ["Aldingbourne Country Centre", "Chichester", "outdoor", "Blackmill Lane, Norton, Chichester, West Sussex PO18 0JP", 50.85656, -0.67729],
+  ["Rare Breeds Centre", "Ashford", "outdoor", "Highlands Farm, Woodchurch, Ashford, Kent TN26 3RJ", 51.07578, 0.7955],
+  ["WWT Arundel", "Arundel", "outdoor", "Mill Road, Arundel, West Sussex BN18 9PB", 50.86684, -0.54513],
+  ["The Look Out Discovery Centre", "Bracknell", "outdoor", "Nine Mile Ride, Bracknell, Berkshire RG12 7QW", 51.3873, -0.74171],
+  ["Stoneywish Nature Reserve", "Ditchling", "outdoor", "Spatham Lane, Ditchling, East Sussex BN6 8XH", 50.92199, -0.09848],
+  ["Woods Mill Nature Reserve", "Henfield", "outdoor", "Horn Lane, off Shoreham Road, Henfield, West Sussex BN5 9SD", 50.91259, -0.2684],
+  ["Raystede", "Ringmer", "outdoor", "The Broyle, Ringmer, Lewes, East Sussex BN8 5AJ", 50.90923, 0.10392],
+  ["Butterfly Garden", "Ditchling", "outdoor", "Middleton Common Farm, Middleton Common Lane, Ditchling Common, Hassocks BN6 8SF", 50.94534, -0.09115],
+  ["Sea Life Centre", "Brighton", "outdoor", "Marine Parade, Brighton BN2 1TB", 50.81957, -0.13532],
+  ["Blue Reef Aquarium", "Hastings", "outdoor", "Rock-a-Nore Road, Hastings, East Sussex TN34 3DW", 50.85627, 0.59496],
+  ["Harbour Park Amusements", "Littlehampton", "outdoor", "Windmill Road, The Seafront, Littlehampton, West Sussex BN17 5LH", 50.80243, -0.54106],
+  ["Funland", "Hayling Island", "outdoor", "The Seafront, Hayling Island, Hampshire PO11 0AG", 50.785, -0.98706],
+  ["Brighton i360", "Brighton", "outdoor", "Lower Kings Road, Brighton BN1 2LN", 50.82163, -0.15256],
+  ["Brighton Pier", "Brighton", "outdoor", "Madeira Drive, Brighton BN2 1TW", 50.8191, -0.13645],
+  ["East Cliff Funicular Railway", "Hastings", "outdoor", "Rock-a-Nore Road, Hastings, East Sussex TN34 3DW", 50.85687, 0.59586],
+  ["Smugglers Caves", "Hastings", "outdoor", "St Clements Caves, West Hill, Hastings, East Sussex TN34 3HY", 50.85765, 0.59006],
+  ["Weald & Downland Living Museum", "Chichester", "outdoor", "Town Lane, Singleton, Chichester, West Sussex PO18 0EU", 50.90822, -0.7569],
+  ["The Triangle", "Burgess Hill", "outdoor", "Triangle Way, Burgess Hill, West Sussex RH15 8WA", 50.96495, -0.15224],
+  ["The Dolphin Leisure Centre", "Haywards Heath", "outdoor", "Pasture Hill Road, Haywards Heath, West Sussex RH16 1LY", 51.00664, -0.11194],
+  ["Kings Centre", "East Grinstead", "outdoor", "Moat Road, East Grinstead, West Sussex RH19 3LN", 51.12846, -0.0093],
+  ["National Trust: Nymans", "Handcross", "outdoor", "Staplefield Road, Handcross, Haywards Heath, West Sussex RH17 6EB", 51.0506, -0.19838],
+  ["National Trust: Wakehurst", "Ardingly", "outdoor", "Ardingly, Haywards Heath, West Sussex RH17 6TN", 51.06786, -0.08416],
+  ["National Trust: Sheffield Park", "Uckfield", "outdoor", "Sheffield Park, Uckfield, East Sussex TN22 3QX", 50.99897, 0.01062],
+  ["National Trust: Bodiam Castle", "Bodiam", "outdoor", "Bodiam, near Robertsbridge, East Sussex TN32 5UA", 51.00341, 0.54308],
+  ["National Trust: Devil's Dyke", "Brighton", "outdoor", "Devil's Dyke Road, Brighton BN1 8YJ", 50.8851, -0.2128],
+  ["Hove Lagoon", "Hove", "outdoor", "Kingsway, Hove BN3 4LE", 50.8289, -0.2005],
+  ["Hove Park", "Hove", "outdoor", "Goldstone Crescent, Hove BN3 6BG", 50.8497, -0.18217],
+  ["Preston Park", "Brighton", "outdoor", "Preston Road, Brighton BN1 6HN", 50.8418, -0.1453],
+  ["Carden Park", "Brighton", "outdoor", "Carden Hill, Hollingbury, Brighton BN1 8GN", 50.86444, -0.12636],
+  ["Southwater Country Park", "Southwater", "outdoor", "Cripplegate Lane, Southwater, Horsham, West Sussex RH13 9UN", 51.02042, -0.34549],
+  ["Buchan Park", "Crawley", "outdoor", "Horsham Road, Crawley, West Sussex RH11 9HQ", 51.09708, -0.22248],
+  ["Ditchling Common", "Ditchling", "outdoor", "Folders Lane East car park, Ditchling Common BN6 8SQ", 50.9468, -0.101],
+  ["Chailey Common", "Chailey", "outdoor", "Red House Common car park, Warrs Hill Lane, Chailey BN8 4DL", 50.9811, -0.0175],
+  ["Beech Hurst Gardens", "Haywards Heath", "outdoor", "Butler's Green Road, Haywards Heath, West Sussex RH16 4BB", 50.99925, -0.11633],
+  ["Arundel Castle", "Arundel", "outdoor", "High Street, Arundel, West Sussex BN18 9AB", 50.85582, -0.5534],
+  ["Highdown Gardens", "Worthing", "outdoor", "33 Highdown Rise, off Littlehampton Road, Goring-by-Sea, Worthing BN12 6FB", 50.8258, -0.4427],
+  ["Amberley Museum", "Amberley", "outdoor", "New Barn Road, Amberley, Arundel, West Sussex BN18 9LT", 50.90085, -0.54005],
+  ["West Dean Gardens", "Chichester", "outdoor", "West Dean, Chichester, West Sussex PO18 0RX", 50.90912, -0.77059],
+  ["Southdowns Nurseries", "Hassocks", "outdoor", "Brighton Road, Hassocks, West Sussex BN6 9LY", 50.92251, -0.15348],
+  ["Notcutts Garden Centre", "Ditchling", "outdoor", "Common Lane, Ditchling, East Sussex BN6 8TN", 50.9388, -0.10442],
+  ["Crawley Garden Centre", "Crawley", "outdoor", "Copthorne Road, Pound Hill, Crawley, West Sussex RH10 3PD", 51.13056, -0.13402],
+  ["Swains Farm Shop", "Henfield", "outdoor", "Brighton Road, Woodmancote, Henfield, West Sussex BN5 9RP", 50.92753, -0.25941],
+  ["Garden Thyme", "Hassocks", "outdoor", "London Road, Hassocks, West Sussex BN6 9NB", 50.94013, -0.15177],
+  ["Camelia Botnar", "Cowfold", "outdoor", "Littleworth Lane, Cowfold, Horsham, West Sussex RH13 8NA", 50.98584, -0.30328],
+  ["Paradise Park", "Newhaven", "outdoor", "Avis Road, Newhaven, East Sussex BN9 0DH", 50.80017, 0.05556],
+  ["Little Street (Little Town)", "Rudgwick", "indoor", "King George V Building (take the turning for Rudgwick Hall), Guildford Road, Rudgwick, Horsham RH12 3JJ", 51.08546, -0.4586],
+  ["Monkey Bizness", "Lewes", "indoor", "Unit 27, Cliffe Industrial Estate, Lewes, East Sussex BN8 6JL", 50.86831, 0.02492],
+  ["Monkey Bizz", "Medway", "indoor", "Unit 1, Arden Business Park, Chaucer Close, Medway City Estate, Strood, Kent ME2 4LF", 51.39697, 0.51532],
+  ["Sharkys", "Henfield", "indoor", "Henfield Leisure Centre, Northcroft, Henfield, West Sussex BN5 9QB", 50.93401, -0.27901],
+  ["Treasure Chest", "Crawley", "indoor", "Unit 1, The Faraday Centre, Faraday Road, Crawley, West Sussex RH10 9PX", 51.13141, -0.17738],
+  ["Space Station", "Lancing", "indoor", "42 Chartwell Road, Lancing, West Sussex BN15 8FB", 50.82348, -0.32991],
+  ["Barneys", "Uckfield", "indoor", "Units 4-5, Bellbrook Industrial Estate, Bell Lane, Uckfield, East Sussex TN22 1QL", 50.96921, 0.08933],
+  ["Doves Play Barn & Inflatables", "Furners Green", "indoor", "Heaven Farm, Furners Green, Uckfield, East Sussex TN22 3RG", 51.01996, 0.00493],
+  ["Jumpin", "Burgess Hill", "indoor", "5-7 Jubilee Road, Burgess Hill, West Sussex RH15 9TL", 50.95291, -0.14819],
+  ["Let's Explore", "Horley", "indoor", "59-61 Brighton Road, Horley, Surrey RH6 7HJ", 51.1742, -0.17092],
+  ["Out Of Bounds", "Angmering", "indoor", "Golfers Lane, Angmering, West Sussex BN16 4NB", 50.82225, -0.50235],
+  ["Activity Cafe", "Burgess Hill", "cafe", "34 The Martlets, Burgess Hill, West Sussex RH15 9NN", 50.95602, -0.1321],
+  ["Playcafe", "Brighton", "cafe", "St Matthias Church, St Matthias Path, Brighton BN1 6JL", 50.84655, -0.1351],
+  ["Cjs Play Cafe", "Crawley", "cafe", "Unit 4b, Kingsland Court, Three Bridges Road, Crawley, West Sussex RH10 1HL", 51.11666, -0.16648],
+  ["Lancing Beach", "Lancing", "beach", "119 Brighton Road, Lancing, West Sussex BN15 8HT", 50.82173, -0.32203],
+  ["Hayling Island Beach", "Hayling Island", "beach", "Beachlands, Seafront, Hayling Island, Hampshire PO11 0AG", 50.7856, -0.98616],
+  ["Shoreham Beach", "Shoreham-by-Sea", "beach", "Beach Green car park, Shoreham-by-Sea, West Sussex BN43 5YA", 50.82878, -0.28375]
 ];
-const places = rawPlaces.map((p,i)=>{
-  const base = townCoords[p[1]] || [50.95,-0.15];
-  const [lat,lng] = jitter(base,i);
-  return {name:p[0], town:p[1], cat:p[2], lat, lng};
-});
+const places = rawPlaces.map(p=>({name:p[0], town:p[1], cat:p[2], address:p[3], lat:p[4], lng:p[5]}));
+function directionsUrl(p){
+  return "https://www.google.com/maps/dir/?api=1&destination="+p.lat+","+p.lng;
+}
 const catInfo = {
   outdoor:{label:"Outdoor & Farms", color:"#6C7A5C"},
   indoor:{label:"Soft Play & Indoor", color:"#B9924F"},
@@ -890,6 +929,11 @@ function distFromHome(town){
   const [lat1,lng1] = townCoords[state.homeTown];
   const [lat2,lng2] = townCoords[town];
   return haversineMiles(lat1,lng1,lat2,lng2);
+}
+function placeDistFromHome(p){
+  if(!state.homeTown || !townCoords[state.homeTown]) return null;
+  const [lat1,lng1] = townCoords[state.homeTown];
+  return haversineMiles(lat1,lng1,p.lat,p.lng);
 }
 function withinRange(town){ const d = distFromHome(town); return d === null ? true : d <= 10; }
 
@@ -1448,7 +1492,7 @@ function plotMarkers(){
   visible.forEach(p=>{
     const mk = L.marker([p.lat,p.lng], {icon: goldDivIcon(catInfo[p.cat].color)}).addTo(map);
     const deal = PREMIUM_ENABLED && dealPlaces[p.name];
-    mk.bindPopup(`<strong>${escapeHtml(p.name)}</strong><br><span style="color:#8A8271;">${escapeHtml(p.town)} · ${catInfo[p.cat].label}</span>${deal?`<br><span style="color:#7A5B22;font-size:12px;">★ ${escapeHtml(deal)}</span>`:""}`);
+    mk.bindPopup(`<strong>${escapeHtml(p.name)}</strong><br><span style="color:#8A8271;">${escapeHtml(p.town)} · ${catInfo[p.cat].label}</span><br><span style="font-size:12px;">${escapeHtml(p.address)}</span><br><a href="${directionsUrl(p)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;">Directions</a>${deal?`<br><span style="color:#7A5B22;font-size:12px;">★ ${escapeHtml(deal)}</span>`:""}`);
     mk._place = p;
     markers.push(mk);
   });
@@ -1469,8 +1513,8 @@ function buildCatBar(){
 function renderPlaceList(){
   const wrap = document.getElementById("placeList");
   const visible = places.filter(p=> state.activeCat==="all" || p.cat===state.activeCat).sort((a,b)=>{
-    const aDistance = distFromHome(a.town);
-    const bDistance = distFromHome(b.town);
+    const aDistance = placeDistFromHome(a);
+    const bDistance = placeDistFromHome(b);
     if(aDistance === null && bDistance === null) return a.name.localeCompare(b.name);
     if(aDistance === null) return 1;
     if(bDistance === null) return -1;
@@ -1485,6 +1529,7 @@ function renderPlaceList(){
       <div onclick="flyToPlace('${p.name.replace(/'/g,"\\'")}','${p.town.replace(/'/g,"\\'")}')" style="cursor:pointer;padding-right:30px;">
         <h4>${escapeHtml(p.name)} ${deal?'<span class="badge deal">★ deal</span>':''}</h4>
         <div class="town">${escapeHtml(p.town)} · <span class="badge" style="background:${catInfo[p.cat].color}22;color:${catInfo[p.cat].color};">${catInfo[p.cat].label}</span></div>
+        <div class="addr">${escapeHtml(p.address)}</div>
       </div>
     </div>`;
   }).join("");
