@@ -1,4 +1,4 @@
-const CACHE = "parent-chat-v1";
+const CACHE = "parent-chat-v2";
 const SHELL = ["./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -8,9 +8,17 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then(async (keys) => {
+      const old = keys.filter((k) => k !== CACHE);
+      await Promise.all(old.map((k) => caches.delete(k)));
+      await self.clients.claim();
+      // Upgrading from an older version: reload open pages so nobody stays on the old copy.
+      if (old.length) {
+        const wins = await self.clients.matchAll({ type: "window" });
+        wins.forEach((w) => w.navigate(w.url).catch(() => {}));
+      }
+    })
   );
-  self.clients.claim();
 });
 
 // Only handle same-origin requests for our own shell files.
@@ -18,6 +26,20 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+  // Pages: always try the network first so visitors get the latest version,
+  // falling back to the saved copy only when offline.
+  if (e.request.mode === "navigate") {
+    e.respondWith(
+      fetch(e.request)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put("./index.html", copy));
+          return res;
+        })
+        .catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then((cached) => {
       const network = fetch(e.request)
