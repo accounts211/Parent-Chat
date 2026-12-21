@@ -187,6 +187,10 @@
   .field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--sage);outline-offset:1px;border-color:var(--sage);}
   .field.checkline{display:flex;align-items:center;gap:8px;}
   .field.checkline label{margin:0;}
+  .pw-wrap{position:relative;}
+  .pw-wrap input{padding-right:64px;}
+  .pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--sage-deep);font-size:12px;font-weight:700;padding:6px 8px;border-radius:8px;cursor:pointer;}
+  .pw-toggle:focus-visible{outline:2px solid var(--sage);}
   .field .hint{font-size:11.5px;color:var(--muted);margin-top:5px;}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
   .close-x{position:absolute;top:16px;right:16px;background:none;border:none;font-size:20px;color:var(--muted);line-height:1;}
@@ -738,7 +742,7 @@ function futureDate(days){ return new Date(Date.now()+days*86400000).toISOString
 let state = {
   homeTown:null, events:[], forum:[], market:[],
   session:null, profile:null, email:null, savedFilters:[], notifications:[],
-  adminReport:null, authStage:"idle", authMode:"signin", pendingEmail:null, signInReason:null,
+  adminReport:null, authStage:"idle", authMode:"signin", pendingEmail:null, signInReason:null, profileError:null,
   activeCat:"all", searchEvents:"", searchForum:"", searchMarket:"", savedRefs:[], communityError:false
 };
 
@@ -757,7 +761,7 @@ async function init(){
 
   sb.auth.onAuthStateChange(async (authEvent, session)=>{
     state.session = session;
-    if(session){ startSessionTimer(session); await loadMyProfile(); if(authEvent === "PASSWORD_RECOVERY") state.authStage = "resetting"; }
+    if(session){ startSessionTimer(session); await loadMyProfile(); if(authEvent === "PASSWORD_RECOVERY"){ state.authStage = "resetting"; goToTab("members"); } }
     else {
       if(sessionTimer) clearTimeout(sessionTimer);
       savePersonal("session-started-at", null);
@@ -1486,7 +1490,7 @@ function renderMembersPanel(){
   const el = document.getElementById("membersContent");
   const m = currentMember();
 
-  if(!m){
+  if(!m || state.authStage === "resetting"){
     const reasonHtml = state.signInReason ? `<div class="signin-reason">${escapeHtml(state.signInReason)}</div>` : "";
     el.innerHTML = `
       <div class="welcome-grid">
@@ -1652,9 +1656,64 @@ function renderAdminCard(){
 }
 
 // ---------- Auth: password sign-in and account creation ----------
+const MIN_PASSWORD_LENGTH = 8;
+
+// Turn Supabase's technical messages into plain English for the common cases.
+function friendlyAuthError(error){
+  const raw = (error && error.message) || "";
+  const m = raw.toLowerCase();
+  if(m.includes("invalid login credentials")) return "That email and password don't match. Check them and try again, or choose Forgot password.";
+  if(m.includes("email not confirmed")) return "Please confirm your email first — check your inbox for the link we sent.";
+  if(m.includes("already registered") || m.includes("already been registered")) return "There's already an account with that email. Try signing in instead.";
+  if(m.includes("rate limit") || m.includes("too many") || m.includes("security purposes")) return "Too many attempts. Please wait a minute and try again.";
+  if(m.includes("password") && (m.includes("weak") || m.includes("pwned") || m.includes("leaked") || m.includes("known"))) return "That password is too easy to guess or has appeared in a data breach. Please choose a different one.";
+  if(m.includes("should be different")) return "Your new password must be different from your old one.";
+  if(m.includes("valid email") || m.includes("invalid email")) return "Please enter a valid email address.";
+  if(m.includes("failed to fetch") || m.includes("network")) return "We couldn't reach Parent Chat. Check your connection and try again.";
+  return raw ? `Something went wrong — ${raw}` : "Something went wrong. Please try again.";
+}
+function authMsg(html, kind){
+  const el = document.getElementById("authMsg");
+  if(el) el.innerHTML = html ? `<div class="msg-line ${kind||"err"}" role="${kind==="ok"?"status":"alert"}">${html}</div>` : "";
+}
+// Disable the submit button and show progress text while a request is running.
+async function withBusy(label, work){
+  const btn = document.getElementById("authSubmitBtn");
+  const original = btn ? btn.textContent : "";
+  if(btn){ if(btn.disabled) return null; btn.disabled = true; btn.textContent = label; }
+  try { return await work(); }
+  finally { if(btn && document.body.contains(btn)){ btn.disabled = false; btn.textContent = original; } }
+}
+function passwordField(id, label, autocomplete, placeholder){
+  return `<div class="field"><label for="${id}">${label}</label>
+    <div class="pw-wrap"><input id="${id}" type="password" autocomplete="${autocomplete}" placeholder="${placeholder||""}" required>
+    <button type="button" class="pw-toggle" data-target="${id}" aria-label="Show password" aria-pressed="false">Show</button></div></div>`;
+}
+function wirePasswordToggles(){
+  document.querySelectorAll(".pw-toggle").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const input = document.getElementById(btn.dataset.target);
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.textContent = show ? "Hide" : "Show";
+      btn.setAttribute("aria-pressed", String(show));
+      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    });
+  });
+}
+function submitButton(label){
+  return `<button type="submit" class="primary-btn" style="width:100%;justify-content:center;" id="authSubmitBtn">${label}</button>`;
+}
+
 function renderAuthStage(){
+  const minHint = `At least ${MIN_PASSWORD_LENGTH} characters`;
   if(state.authStage === "resetting"){
-    return `<h3>Set a new password</h3><div id="authMsg"></div><div class="field"><label>New password</label><input id="newPassword" type="password" autocomplete="new-password"></div><button class="primary-btn" style="width:100%;justify-content:center;" id="updatePasswordBtn">Update password</button>`;
+    return `<form id="authForm" novalidate>
+      <h3>Set a new password</h3><div id="authMsg"></div>
+      ${passwordField("newPassword", "New password", "new-password", minHint)}
+      ${passwordField("newPassword2", "Confirm new password", "new-password", "")}
+      ${submitButton("Update password")}
+    </form>`;
   }
   if(state.authStage === "sent"){
     return `
@@ -1664,54 +1723,83 @@ function renderAuthStage(){
         <button class="ghost-btn" style="margin-top:16px;" id="useDifferentEmail">Use a different email</button>
       </div>`;
   }
+  if(state.authStage === "forgot"){
+    return `<form id="authForm" novalidate>
+      <h3>Reset your password</h3>
+      <p style="font-size:13px;color:var(--charcoal-soft);margin-bottom:16px;">Enter the email you signed up with and we'll send you a link to set a new password.</p>
+      <div id="authMsg"></div>
+      <div class="field"><label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="email" placeholder="you@example.com" value="${escapeHtml(state.pendingEmail||"")}" required></div>
+      ${submitButton("Send reset link")}
+      <p style="font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center;"><a href="#" id="backToSignin">Back to sign in</a></p>
+    </form>`;
+  }
   if(state.authStage === "completing"){
-    return `
+    return `<form id="authForm" novalidate>
       <h3>Almost there</h3>
       <p style="font-size:13px;color:var(--charcoal-soft);margin-bottom:16px;">You're signed in — just need your name and nearest town to finish setting up.</p>
-      <div class="field"><label>Your name</label><input id="cpName" placeholder="e.g. Sarah Jones"></div>
-      <div class="field"><label>Nearest town / village</label><select id="cpTown"></select></div>
-      <div id="cpMsg"></div>
-      <button class="primary-btn" style="width:100%;justify-content:center;" id="doCompleteProfile">Finish setting up</button>`;
+      <div class="field"><label for="cpName">Your name</label><input id="cpName" autocomplete="name" placeholder="e.g. Sarah Jones"></div>
+      <div class="field"><label for="cpTown">Nearest town / village</label><select id="cpTown"></select></div>
+      <div id="authMsg">${state.profileError ? `<div class="msg-line err" role="alert">${escapeHtml(state.profileError)}</div>` : ""}</div>
+      ${submitButton("Finish setting up")}
+    </form>`;
   }
   const createMode = state.authMode === "create";
-  return `
+  return `<form id="authForm" novalidate>
     <h3>${createMode ? "Create an account" : "Sign in"}</h3>
     <div id="authMsg"></div>
-    ${createMode ? '<div class="field"><label>Your name</label><input id="suName" placeholder="e.g. Sarah Jones"></div>' : ""}
-    <div class="field"><label>Email</label><input id="suEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
-    <div class="field"><label>Password</label><input id="suPassword" type="password" autocomplete="${createMode ? "new-password" : "current-password"}" placeholder="At least 6 characters"></div>
+    ${createMode ? '<div class="field"><label for="suName">Your name</label><input id="suName" autocomplete="name" placeholder="e.g. Sarah Jones"></div>' : ""}
+    <div class="field"><label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="email" placeholder="you@example.com" value="${escapeHtml(state.pendingEmail||"")}" required></div>
+    ${passwordField("suPassword", "Password", createMode ? "new-password" : "current-password", createMode ? minHint : "")}
+    ${createMode ? passwordField("suPassword2", "Confirm password", "new-password", "") : ""}
     ${createMode ? `<div class="field">
-      <label>Nearest town / village</label>
+      <label for="suTown">Nearest town / village</label>
       <div class="locate-row"><button class="locate-btn" id="locateBtnSignup" type="button">📍 Use my location</button></div>
       <select id="suTown"></select>
     </div>` : ""}
-    <button class="primary-btn" style="width:100%;justify-content:center;" id="authSubmitBtn">${createMode ? "Create account" : "Sign in"}</button>
-    <p style="font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center;">${createMode ? 'Already have an account? <a href="#" id="showSignin">Sign in</a>' : 'New here? <a href="#" id="showCreateAccount">Create an account</a> · <a href="#" id="forgotPassword">Forgot password?</a>'}</p>`;
+    ${submitButton(createMode ? "Create account" : "Sign in")}
+    <p style="font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center;">${createMode ? 'Already have an account? <a href="#" id="showSignin">Sign in</a>' : 'New here? <a href="#" id="showCreateAccount">Create an account</a> · <a href="#" id="forgotPassword">Forgot password?</a>'}</p>
+  </form>`;
 }
+
+// Remember what's been typed in the email box when switching between screens.
+function rememberEmail(){
+  const input = document.getElementById("suEmail");
+  if(input) state.pendingEmail = input.value.trim().toLowerCase() || null;
+}
+function switchAuthScreen(mode, stage){
+  rememberEmail();
+  if(mode) state.authMode = mode;
+  state.authStage = stage || "idle";
+  renderMembersPanel();
+  document.querySelector("#authForm input")?.focus();
+}
+
 function wireAuthStage(){
-  if(state.authStage === "resetting"){
-    document.getElementById("updatePasswordBtn").addEventListener("click", async ()=>{
-      const password = document.getElementById("newPassword").value;
-      const msg = document.getElementById("authMsg");
-      if(password.length < 6){ msg.innerHTML = `<div class="msg-line err">Your password must be at least 6 characters.</div>`; return; }
-      const {error} = await sb.auth.updateUser({password});
-      if(error){ msg.innerHTML = `<div class="msg-line err">Couldn't update your password — ${escapeHtml(error.message)}</div>`; return; }
-      state.authStage = "idle"; renderAll();
-    });
+  wirePasswordToggles();
+  if(state.authStage === "sent"){
+    document.getElementById("useDifferentEmail")?.addEventListener("click", ()=>{ state.pendingEmail=null; switchAuthScreen(null, "idle"); });
     return;
   }
-  if(state.authStage === "sent"){
-    document.getElementById("useDifferentEmail")?.addEventListener("click", ()=>{ state.authStage="idle"; renderMembersPanel(); });
+  const form = document.getElementById("authForm");
+  if(!form) return;
+
+  if(state.authStage === "resetting"){
+    form.addEventListener("submit", (event)=>{ event.preventDefault(); updatePassword(); });
+    return;
+  }
+  if(state.authStage === "forgot"){
+    document.getElementById("backToSignin").addEventListener("click", (event)=>{ event.preventDefault(); switchAuthScreen("signin", "idle"); });
+    form.addEventListener("submit", (event)=>{ event.preventDefault(); requestPasswordReset(); });
     return;
   }
   if(state.authStage === "completing"){
     document.getElementById("cpTown").innerHTML = '<option value="">Select...</option>' + townNames.map(t=>`<option value="${t}">${t}</option>`).join("");
-    document.getElementById("doCompleteProfile").addEventListener("click", async ()=>{
+    form.addEventListener("submit", async (event)=>{
+      event.preventDefault();
       const name = document.getElementById("cpName").value.trim();
       const town = document.getElementById("cpTown").value;
-      const msg = document.getElementById("cpMsg");
-      if(!name || !town){ msg.innerHTML = `<div class="msg-line err">Please add your name and town.</div>`; return; }
-      await completeProfileWith(name, town);
+      if(!name || !town){ authMsg("Please add your name and town."); return; }
+      await withBusy("Saving…", ()=>completeProfileWith(name, town));
       renderAll();
     });
     return;
@@ -1719,40 +1807,58 @@ function wireAuthStage(){
   if(state.authMode === "create"){
     document.getElementById("suTown").innerHTML = '<option value="">Select...</option>' + townNames.map(t=>`<option value="${t}">${t}</option>`).join("");
     document.getElementById("locateBtnSignup").addEventListener("click", ()=>useMyLocation("suTown", null, false));
-    document.getElementById("showSignin").addEventListener("click", (event)=>{ event.preventDefault(); state.authMode="signin"; renderMembersPanel(); });
+    document.getElementById("showSignin").addEventListener("click", (event)=>{ event.preventDefault(); switchAuthScreen("signin", "idle"); });
   } else {
-    document.getElementById("showCreateAccount").addEventListener("click", (event)=>{ event.preventDefault(); state.authMode="create"; renderMembersPanel(); });
-    document.getElementById("forgotPassword").addEventListener("click", (event)=>{ event.preventDefault(); requestPasswordReset(); });
+    document.getElementById("showCreateAccount").addEventListener("click", (event)=>{ event.preventDefault(); switchAuthScreen("create", "idle"); });
+    document.getElementById("forgotPassword").addEventListener("click", (event)=>{ event.preventDefault(); switchAuthScreen(null, "forgot"); });
   }
-  document.getElementById("authSubmitBtn").addEventListener("click", submitAuth);
+  form.addEventListener("submit", (event)=>{ event.preventDefault(); submitAuth(); });
+}
+
+async function updatePassword(){
+  const password = document.getElementById("newPassword").value;
+  const confirm = document.getElementById("newPassword2").value;
+  if(password.length < MIN_PASSWORD_LENGTH){ authMsg(`Your password must be at least ${MIN_PASSWORD_LENGTH} characters.`); return; }
+  if(password !== confirm){ authMsg("The two passwords don't match."); return; }
+  const res = await withBusy("Updating…", ()=>sb.auth.updateUser({password}));
+  if(!res) return;
+  const {error} = res;
+  if(error){ authMsg(escapeHtml(friendlyAuthError(error))); return; }
+  state.authStage = "idle";
+  renderAll();
 }
 
 async function requestPasswordReset(){
   const email = document.getElementById("suEmail").value.trim().toLowerCase();
-  const msg = document.getElementById("authMsg");
-  if(!email){ msg.innerHTML = `<div class="msg-line err">Enter your email first, then choose Forgot password.</div>`; return; }
-  const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo: window.location.origin + window.location.pathname});
-  if(error){ msg.innerHTML = `<div class="msg-line err">Couldn't send a reset email — ${escapeHtml(error.message)}</div>`; return; }
-  msg.innerHTML = `<div class="msg-line ok">If that account exists, a password reset email has been sent.</div>`;
+  if(!email){ authMsg("Please enter your email address."); return; }
+  const res = await withBusy("Sending…", ()=>sb.auth.resetPasswordForEmail(email, {redirectTo: window.location.origin + window.location.pathname}));
+  if(!res) return;
+  const {error} = res;
+  if(error){ authMsg(escapeHtml(friendlyAuthError(error))); return; }
+  state.pendingEmail = email;
+  authMsg("If that account exists, a password reset link is on its way. Check your inbox (and spam folder).", "ok");
 }
 
 async function submitAuth(){
   const email = document.getElementById("suEmail").value.trim().toLowerCase();
   const password = document.getElementById("suPassword").value;
-  const msg = document.getElementById("authMsg");
-  if(!email || !password){ msg.innerHTML = `<div class="msg-line err">Please enter your email and password.</div>`; return; }
-  if(password.length < 6){ msg.innerHTML = `<div class="msg-line err">Your password must be at least 6 characters.</div>`; return; }
+  if(!email || !password){ authMsg("Please enter your email and password."); return; }
 
   if(state.authMode === "create"){
     const name = document.getElementById("suName").value.trim();
     const town = document.getElementById("suTown").value;
-    if(!name || !town){ msg.innerHTML = `<div class="msg-line err">Please add your name and town.</div>`; return; }
+    const confirm = document.getElementById("suPassword2").value;
+    if(!name || !town){ authMsg("Please add your name and town."); return; }
+    if(password.length < MIN_PASSWORD_LENGTH){ authMsg(`Your password must be at least ${MIN_PASSWORD_LENGTH} characters.`); return; }
+    if(password !== confirm){ authMsg("The two passwords don't match."); return; }
     savePersonal("pending-signup", {name, town});
-    const {data, error} = await sb.auth.signUp({
+    const res = await withBusy("Creating account…", ()=>sb.auth.signUp({
       email, password,
       options:{ emailRedirectTo: window.location.origin + window.location.pathname, data:{name, town} }
-    });
-    if(error){ msg.innerHTML = `<div class="msg-line err">Couldn't create that account — ${escapeHtml(error.message)}</div>`; return; }
+    }));
+    if(!res) return;
+    const {data, error} = res;
+    if(error){ authMsg(escapeHtml(friendlyAuthError(error))); return; }
     if(data.session){ return; }
     state.pendingEmail = email;
     state.authStage = "sent";
@@ -1760,8 +1866,10 @@ async function submitAuth(){
     return;
   }
 
-  const {error} = await sb.auth.signInWithPassword({email, password});
-  if(error){ msg.innerHTML = `<div class="msg-line err">Couldn't sign in — ${escapeHtml(error.message)}</div>`; return; }
+  const res = await withBusy("Signing in…", ()=>sb.auth.signInWithPassword({email, password}));
+  if(!res) return;
+  const {error} = res;
+  if(error){ authMsg(escapeHtml(friendlyAuthError(error))); return; }
 }
 
 async function completeProfileWith(name, town){
@@ -1770,9 +1878,11 @@ async function completeProfileWith(name, town){
   const {data, error} = await sb.from("members").insert({id:uid, email, name, town}).select("id,name,town,premium,premium_since,joined").single();
   if(error){
     console.error(error);
+    state.profileError = "We couldn't save your details just now. Please check your connection and try again.";
     state.authStage = "completing";
     return;
   }
+  state.profileError = null;
   state.profile = {id:data.id, name:data.name, town:data.town, premium:!!data.premium, premiumSince:null, joined:new Date(data.joined).getTime()};
   state.email = email;
   state.savedFilters = []; state.notifications = [];
