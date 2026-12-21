@@ -187,10 +187,7 @@
   .field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--sage);outline-offset:1px;border-color:var(--sage);}
   .field.checkline{display:flex;align-items:center;gap:8px;}
   .field.checkline label{margin:0;}
-  .pw-wrap{position:relative;}
-  .pw-wrap input{padding-right:64px;}
-  .pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--sage-deep);font-size:12px;font-weight:700;padding:6px 8px;border-radius:8px;cursor:pointer;}
-  .pw-toggle:focus-visible{outline:2px solid var(--sage);}
+  .field input.code-input{font-size:24px;letter-spacing:0.4em;text-align:center;font-variant-numeric:tabular-nums;padding:12px;}
   .field .hint{font-size:11.5px;color:var(--muted);margin-top:5px;}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
   .close-x{position:absolute;top:16px;right:16px;background:none;border:none;font-size:20px;color:var(--muted);line-height:1;}
@@ -202,7 +199,7 @@
   .auth-wrap{max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:var(--shadow);}
 
   .welcome-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;margin-bottom:10px;}
-  @media (max-width:820px){.welcome-grid{grid-template-columns:1fr;gap:26px;}}
+  @media (max-width:820px){.welcome-grid{grid-template-columns:1fr;gap:26px;}.welcome-grid .auth-wrap{order:-1;}}
   .welcome-grid .auth-wrap{margin:0;max-width:none;}
   .welcome-intro .mark-lg{width:56px;height:56px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;margin-bottom:18px;}
   .welcome-intro h2{font-size:30px;font-weight:400;font-style:italic;margin-bottom:14px;line-height:1.25;}
@@ -707,18 +704,6 @@ function savePersonal(key, value){
   try{ localStorage.setItem("pc:"+key, JSON.stringify(value)); }catch(e){ console.error(e); }
 }
 
-const SESSION_MAX_MS = 60 * 60 * 1000;
-let sessionTimer = null;
-function startSessionTimer(session){
-  if(sessionTimer) clearTimeout(sessionTimer);
-  const startedAt = loadPersonal("session-started-at", null) || Date.now();
-  savePersonal("session-started-at", startedAt);
-  const remaining = Math.max(0, SESSION_MAX_MS - (Date.now() - startedAt));
-  sessionTimer = setTimeout(async ()=>{
-    await sb.auth.signOut();
-    savePersonal("session-started-at", null);
-  }, remaining);
-}
 function captureSignupFromUrl(){
   const params = new URLSearchParams(window.location.search);
   const town = params.get("town");
@@ -742,7 +727,7 @@ function futureDate(days){ return new Date(Date.now()+days*86400000).toISOString
 let state = {
   homeTown:null, events:[], forum:[], market:[],
   session:null, profile:null, email:null, savedFilters:[], notifications:[],
-  adminReport:null, authStage:"idle", authMode:"signin", pendingEmail:null, signInReason:null, profileError:null,
+  adminReport:null, authStage:"idle", pendingEmail:null, signInReason:null, profileError:null, codeSentAt:0,
   activeCat:"all", searchEvents:"", searchForum:"", searchMarket:"", savedRefs:[], communityError:false
 };
 
@@ -761,18 +746,25 @@ async function init(){
 
   sb.auth.onAuthStateChange(async (authEvent, session)=>{
     state.session = session;
-    if(session){ startSessionTimer(session); await loadMyProfile(); if(authEvent === "PASSWORD_RECOVERY"){ state.authStage = "resetting"; goToTab("members"); } }
-    else {
-      if(sessionTimer) clearTimeout(sessionTimer);
-      savePersonal("session-started-at", null);
-      state.profile=null; state.email=null; state.savedFilters=[]; state.notifications=[]; state.adminReport=null;
-    }
-    renderAll();
+    // Supabase advises against calling it from inside this callback (it can
+    // lock up sign-in), so load the profile just after it returns.
+    setTimeout(async ()=>{
+      if(session){
+        // A token refresh doesn't change who is signed in: no need to reload.
+        if(authEvent === "TOKEN_REFRESHED" && state.profile) return;
+        await loadMyProfile();
+      } else {
+        state.profile=null; state.email=null; state.savedFilters=[]; state.notifications=[]; state.adminReport=null;
+        state.authStage="idle";
+      }
+      renderAll();
+    }, 0);
   });
 
   const { data:{session} } = await sb.auth.getSession();
   state.session = session;
-  if(session){ startSessionTimer(session); await loadMyProfile(); }
+  if(session){ await loadMyProfile(); }
+  savePersonal("session-started-at", null); // left over from the old one-hour sign-out
 
   await loadCommunityContent();
   renderAll();
@@ -1494,10 +1486,10 @@ function keepAuthForm(){
   const values = {};
   form.querySelectorAll("input, select").forEach(el=>{ if(el.id) values[el.id] = el.value; });
   const focused = document.activeElement && form.contains(document.activeElement) ? document.activeElement.id : null;
-  return {stage: state.authStage + "/" + state.authMode, values, msg: document.getElementById("authMsg")?.innerHTML || "", focused};
+  return {stage: state.authStage, values, msg: document.getElementById("authMsg")?.innerHTML || "", focused};
 }
 function restoreAuthForm(kept){
-  if(!kept || kept.stage !== state.authStage + "/" + state.authMode) return;
+  if(!kept || kept.stage !== state.authStage) return;
   Object.entries(kept.values).forEach(([id, value])=>{ const el = document.getElementById(id); if(el && value) el.value = value; });
   const msg = document.getElementById("authMsg");
   if(msg && kept.msg) msg.innerHTML = kept.msg;
@@ -1507,7 +1499,7 @@ function renderMembersPanel(){
   const el = document.getElementById("membersContent");
   const m = currentMember();
 
-  if(!m || state.authStage === "resetting"){
+  if(!m){
     const kept = keepAuthForm();
     const reasonHtml = state.signInReason ? `<div class="signin-reason">${escapeHtml(state.signInReason)}</div>` : "";
     el.innerHTML = `
@@ -1674,20 +1666,21 @@ function renderAdminCard(){
     </div>`;
 }
 
-// ---------- Auth: password sign-in and account creation ----------
-const MIN_PASSWORD_LENGTH = 8;
+// ---------- Auth: sign in with a one-time code sent by email ----------
+// One flow for everyone: enter your email, type the 6-digit code from the
+// email, and (first time only) add your name and town. No passwords.
+const CODE_LENGTH = 6;
+const RESEND_SECONDS = 60;
+let resendTimer = null;
 
 // Turn Supabase's technical messages into plain English for the common cases.
 function friendlyAuthError(error){
   const raw = (error && error.message) || "";
   const m = raw.toLowerCase();
-  if(m.includes("invalid login credentials")) return "That email and password don't match. Check them and try again, or choose Forgot password.";
-  if(m.includes("email not confirmed")) return "Please confirm your email first — check your inbox for the link we sent.";
-  if(m.includes("already registered") || m.includes("already been registered")) return "There's already an account with that email. Try signing in instead.";
+  if(m.includes("expired") || (m.includes("invalid") && (m.includes("otp") || m.includes("token")))) return "That code isn't right or has expired. Check the latest email, or send a new code.";
   if(m.includes("rate limit") || m.includes("too many") || m.includes("security purposes")) return "Too many attempts. Please wait a minute and try again.";
-  if(m.includes("password") && (m.includes("weak") || m.includes("pwned") || m.includes("leaked") || m.includes("known"))) return "That password is too easy to guess or has appeared in a data breach. Please choose a different one.";
-  if(m.includes("should be different")) return "Your new password must be different from your old one.";
-  if(m.includes("valid email") || m.includes("invalid email")) return "Please enter a valid email address.";
+  if(m.includes("valid email") || m.includes("invalid email") || m.includes("unable to validate email")) return "Please enter a valid email address.";
+  if(m.includes("signups not allowed")) return "New sign-ups are paused at the moment.";
   if(m.includes("failed to fetch") || m.includes("network")) return "We couldn't reach Parent Chat. Check your connection and try again.";
   return raw ? `Something went wrong — ${raw}` : "Something went wrong. Please try again.";
 }
@@ -1703,116 +1696,76 @@ async function withBusy(label, work){
   try { return await work(); }
   finally { if(btn && document.body.contains(btn)){ btn.disabled = false; btn.textContent = original; } }
 }
-function passwordField(id, label, autocomplete, placeholder){
-  return `<div class="field"><label for="${id}">${label}</label>
-    <div class="pw-wrap"><input id="${id}" type="password" autocomplete="${autocomplete}" placeholder="${placeholder||""}" required>
-    <button type="button" class="pw-toggle" data-target="${id}" aria-label="Show password" aria-pressed="false">Show</button></div></div>`;
-}
-function wirePasswordToggles(){
-  document.querySelectorAll(".pw-toggle").forEach(btn=>{
-    btn.addEventListener("click", ()=>{
-      const input = document.getElementById(btn.dataset.target);
-      const show = input.type === "password";
-      input.type = show ? "text" : "password";
-      btn.textContent = show ? "Hide" : "Show";
-      btn.setAttribute("aria-pressed", String(show));
-      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
-    });
-  });
-}
 function submitButton(label){
   return `<button type="submit" class="primary-btn" style="width:100%;justify-content:center;" id="authSubmitBtn">${label}</button>`;
 }
 
 function renderAuthStage(){
-  const minHint = `At least ${MIN_PASSWORD_LENGTH} characters`;
-  if(state.authStage === "resetting"){
+  if(state.authStage === "code"){
     return `<form id="authForm" novalidate>
-      <h3>Set a new password</h3><div id="authMsg"></div>
-      ${passwordField("newPassword", "New password", "new-password", minHint)}
-      ${passwordField("newPassword2", "Confirm new password", "new-password", "")}
-      ${submitButton("Update password")}
-    </form>`;
-  }
-  if(state.authStage === "sent"){
-    return `
-      <div style="text-align:center;padding:10px 0;">
-        <h3 style="margin-bottom:10px;">Check your email</h3>
-        <p style="font-size:13.5px;color:var(--charcoal-soft);">We've sent a confirmation email to <strong>${escapeHtml(state.pendingEmail||"")}</strong>. Confirm your email, then you'll be signed in automatically.</p>
-        <button class="ghost-btn" style="margin-top:16px;" id="useDifferentEmail">Use a different email</button>
-      </div>`;
-  }
-  if(state.authStage === "forgot"){
-    return `<form id="authForm" novalidate>
-      <h3>Reset your password</h3>
-      <p style="font-size:13px;color:var(--charcoal-soft);margin-bottom:16px;">Enter the email you signed up with and we'll send you a link to set a new password.</p>
+      <h3>Check your email</h3>
+      <p style="font-size:13px;color:var(--charcoal-soft);margin-bottom:16px;">We've sent a ${CODE_LENGTH}-digit code to <strong>${escapeHtml(state.pendingEmail||"")}</strong>. Type it below to sign in. It can take a minute to arrive — check your spam folder too.</p>
       <div id="authMsg"></div>
-      <div class="field"><label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="email" placeholder="you@example.com" value="${escapeHtml(state.pendingEmail||"")}" required></div>
-      ${submitButton("Send reset link")}
-      <p style="font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center;"><a href="#" id="backToSignin">Back to sign in</a></p>
+      <div class="field"><label for="otpCode">Your code</label>
+        <input id="otpCode" class="code-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="${CODE_LENGTH}" placeholder="${"•".repeat(CODE_LENGTH)}" required></div>
+      ${submitButton("Sign in")}
+      <p style="font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center;">
+        <a href="#" id="resendCode">Send a new code</a><span id="resendWait"></span> · <a href="#" id="changeEmail">Use a different email</a>
+      </p>
     </form>`;
   }
   if(state.authStage === "completing"){
     return `<form id="authForm" novalidate>
-      <h3>Almost there</h3>
-      <p style="font-size:13px;color:var(--charcoal-soft);margin-bottom:16px;">You're signed in — just need your name and nearest town to finish setting up.</p>
+      <h3>Welcome! Just one more step</h3>
+      <p style="font-size:13px;color:var(--charcoal-soft);margin-bottom:16px;">You're signed in. Add your name and nearest town so we can show you what's happening near you.</p>
       <div class="field"><label for="cpName">Your name</label><input id="cpName" autocomplete="name" placeholder="e.g. Sarah Jones"></div>
-      <div class="field"><label for="cpTown">Nearest town / village</label><select id="cpTown"></select></div>
+      <div class="field">
+        <label for="cpTown">Nearest town / village</label>
+        <div class="locate-row"><button class="locate-btn" id="locateBtnSignup" type="button">📍 Use my location</button></div>
+        <select id="cpTown"></select>
+      </div>
       <div id="authMsg">${state.profileError ? `<div class="msg-line err" role="alert">${escapeHtml(state.profileError)}</div>` : ""}</div>
       ${submitButton("Finish setting up")}
     </form>`;
   }
-  const createMode = state.authMode === "create";
   return `<form id="authForm" novalidate>
-    <h3>${createMode ? "Create an account" : "Sign in"}</h3>
+    <h3>Sign in or join</h3>
+    <p style="font-size:13px;color:var(--charcoal-soft);margin-bottom:16px;">Enter your email and we'll send you a ${CODE_LENGTH}-digit code. No password needed — new here? This creates your account too.</p>
     <div id="authMsg"></div>
-    ${createMode ? '<div class="field"><label for="suName">Your name</label><input id="suName" autocomplete="name" placeholder="e.g. Sarah Jones"></div>' : ""}
-    <div class="field"><label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="email" placeholder="you@example.com" value="${escapeHtml(state.pendingEmail||"")}" required></div>
-    ${passwordField("suPassword", "Password", createMode ? "new-password" : "current-password", createMode ? minHint : "")}
-    ${createMode ? passwordField("suPassword2", "Confirm password", "new-password", "") : ""}
-    ${createMode ? `<div class="field">
-      <label for="suTown">Nearest town / village</label>
-      <div class="locate-row"><button class="locate-btn" id="locateBtnSignup" type="button">📍 Use my location</button></div>
-      <select id="suTown"></select>
-    </div>` : ""}
-    ${submitButton(createMode ? "Create account" : "Sign in")}
-    <p style="font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center;">${createMode ? 'Already have an account? <a href="#" id="showSignin">Sign in</a>' : 'New here? <a href="#" id="showCreateAccount">Create an account</a> · <a href="#" id="forgotPassword">Forgot password?</a>'}</p>
+    <div class="field"><label for="suEmail">Email</label><input id="suEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" value="${escapeHtml(state.pendingEmail||"")}" required></div>
+    ${submitButton("Email me a code")}
   </form>`;
 }
 
-// Remember what's been typed in the email box when switching between screens.
-function rememberEmail(){
-  const input = document.getElementById("suEmail");
-  if(input) state.pendingEmail = input.value.trim().toLowerCase() || null;
-}
-function switchAuthScreen(mode, stage){
-  rememberEmail();
-  if(mode) state.authMode = mode;
-  state.authStage = stage || "idle";
+function showAuthStage(stage){
+  state.authStage = stage;
   renderMembersPanel();
   document.querySelector("#authForm input")?.focus();
 }
 
 function wireAuthStage(){
-  wirePasswordToggles();
-  if(state.authStage === "sent"){
-    document.getElementById("useDifferentEmail")?.addEventListener("click", ()=>{ state.pendingEmail=null; switchAuthScreen(null, "idle"); });
-    return;
-  }
   const form = document.getElementById("authForm");
   if(!form) return;
 
-  if(state.authStage === "resetting"){
-    form.addEventListener("submit", (event)=>{ event.preventDefault(); updatePassword(); });
-    return;
-  }
-  if(state.authStage === "forgot"){
-    document.getElementById("backToSignin").addEventListener("click", (event)=>{ event.preventDefault(); switchAuthScreen("signin", "idle"); });
-    form.addEventListener("submit", (event)=>{ event.preventDefault(); requestPasswordReset(); });
+  if(state.authStage === "code"){
+    const input = document.getElementById("otpCode");
+    // Keep digits only (copied codes often carry spaces) and sign in as soon as the last digit is typed.
+    input.addEventListener("input", ()=>{
+      input.value = input.value.replace(/\D/g, "").slice(0, CODE_LENGTH);
+      if(input.value.length === CODE_LENGTH) verifyCode();
+    });
+    form.addEventListener("submit", (event)=>{ event.preventDefault(); verifyCode(); });
+    document.getElementById("changeEmail").addEventListener("click", (event)=>{ event.preventDefault(); showAuthStage("idle"); });
+    document.getElementById("resendCode").addEventListener("click", (event)=>{ event.preventDefault(); sendCode(state.pendingEmail, true); });
+    updateResendLink();
     return;
   }
   if(state.authStage === "completing"){
     document.getElementById("cpTown").innerHTML = '<option value="">Select...</option>' + townNames.map(t=>`<option value="${t}">${t}</option>`).join("");
+    const pending = loadPersonal("pending-signup", null);
+    if(pending?.town && townNames.includes(pending.town)) document.getElementById("cpTown").value = pending.town;
+    if(pending?.name) document.getElementById("cpName").value = pending.name;
+    document.getElementById("locateBtnSignup").addEventListener("click", ()=>useMyLocation("cpTown", null, false));
     form.addEventListener("submit", async (event)=>{
       event.preventDefault();
       const name = document.getElementById("cpName").value.trim();
@@ -1823,72 +1776,52 @@ function wireAuthStage(){
     });
     return;
   }
-  if(state.authMode === "create"){
-    document.getElementById("suTown").innerHTML = '<option value="">Select...</option>' + townNames.map(t=>`<option value="${t}">${t}</option>`).join("");
-    document.getElementById("locateBtnSignup").addEventListener("click", ()=>useMyLocation("suTown", null, false));
-    document.getElementById("showSignin").addEventListener("click", (event)=>{ event.preventDefault(); switchAuthScreen("signin", "idle"); });
+  form.addEventListener("submit", (event)=>{
+    event.preventDefault();
+    sendCode(document.getElementById("suEmail").value.trim().toLowerCase(), false);
+  });
+}
+
+// Show a countdown on "Send a new code" so people don't trigger the rate limit.
+function updateResendLink(){
+  const link = document.getElementById("resendCode");
+  const wait = document.getElementById("resendWait");
+  if(!link || !wait) return;
+  const left = Math.ceil(((state.codeSentAt || 0) + RESEND_SECONDS*1000 - Date.now()) / 1000);
+  if(left > 0){
+    link.style.pointerEvents = "none"; link.style.opacity = "0.5";
+    wait.textContent = ` (in ${left}s)`;
+    clearTimeout(resendTimer);
+    resendTimer = setTimeout(updateResendLink, 1000);
   } else {
-    document.getElementById("showCreateAccount").addEventListener("click", (event)=>{ event.preventDefault(); switchAuthScreen("create", "idle"); });
-    document.getElementById("forgotPassword").addEventListener("click", (event)=>{ event.preventDefault(); switchAuthScreen(null, "forgot"); });
+    link.style.pointerEvents = ""; link.style.opacity = "";
+    wait.textContent = "";
   }
-  form.addEventListener("submit", (event)=>{ event.preventDefault(); submitAuth(); });
 }
 
-async function updatePassword(){
-  const password = document.getElementById("newPassword").value;
-  const confirm = document.getElementById("newPassword2").value;
-  if(password.length < MIN_PASSWORD_LENGTH){ authMsg(`Your password must be at least ${MIN_PASSWORD_LENGTH} characters.`); return; }
-  if(password !== confirm){ authMsg("The two passwords don't match."); return; }
-  const res = await withBusy("Updating…", ()=>sb.auth.updateUser({password}));
+async function sendCode(email, isResend){
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ authMsg("Please enter a valid email address."); return; }
+  if(isResend && Date.now() - (state.codeSentAt || 0) < RESEND_SECONDS*1000) return;
+  const send = ()=>sb.auth.signInWithOtp({email, options:{shouldCreateUser:true}});
+  const res = isResend ? await send() : await withBusy("Sending code…", send);
   if(!res) return;
-  const {error} = res;
-  if(error){ authMsg(escapeHtml(friendlyAuthError(error))); return; }
-  state.authStage = "idle";
-  renderAll();
-}
-
-async function requestPasswordReset(){
-  const email = document.getElementById("suEmail").value.trim().toLowerCase();
-  if(!email){ authMsg("Please enter your email address."); return; }
-  const res = await withBusy("Sending…", ()=>sb.auth.resetPasswordForEmail(email, {redirectTo: window.location.origin + window.location.pathname}));
-  if(!res) return;
-  const {error} = res;
-  if(error){ authMsg(escapeHtml(friendlyAuthError(error))); return; }
+  if(res.error){ authMsg(escapeHtml(friendlyAuthError(res.error))); return; }
   state.pendingEmail = email;
-  authMsg("If that account exists, a password reset link is on its way. Check your inbox (and spam folder).", "ok");
+  state.codeSentAt = Date.now();
+  if(isResend){ authMsg("We've sent a new code. Use the code from the newest email.", "ok"); updateResendLink(); }
+  else showAuthStage("code");
 }
 
-async function submitAuth(){
-  const email = document.getElementById("suEmail").value.trim().toLowerCase();
-  const password = document.getElementById("suPassword").value;
-  if(!email || !password){ authMsg("Please enter your email and password."); return; }
-
-  if(state.authMode === "create"){
-    const name = document.getElementById("suName").value.trim();
-    const town = document.getElementById("suTown").value;
-    const confirm = document.getElementById("suPassword2").value;
-    if(!name || !town){ authMsg("Please add your name and town."); return; }
-    if(password.length < MIN_PASSWORD_LENGTH){ authMsg(`Your password must be at least ${MIN_PASSWORD_LENGTH} characters.`); return; }
-    if(password !== confirm){ authMsg("The two passwords don't match."); return; }
-    savePersonal("pending-signup", {name, town});
-    const res = await withBusy("Creating account…", ()=>sb.auth.signUp({
-      email, password,
-      options:{ emailRedirectTo: window.location.origin + window.location.pathname, data:{name, town} }
-    }));
-    if(!res) return;
-    const {data, error} = res;
-    if(error){ authMsg(escapeHtml(friendlyAuthError(error))); return; }
-    if(data.session){ return; }
-    state.pendingEmail = email;
-    state.authStage = "sent";
-    renderMembersPanel();
-    return;
-  }
-
-  const res = await withBusy("Signing in…", ()=>sb.auth.signInWithPassword({email, password}));
+async function verifyCode(){
+  const input = document.getElementById("otpCode");
+  const token = input.value.replace(/\D/g, "");
+  if(token.length !== CODE_LENGTH){ authMsg(`Please enter all ${CODE_LENGTH} digits.`); return; }
+  const res = await withBusy("Signing in…", ()=>sb.auth.verifyOtp({email: state.pendingEmail, token, type:"email"}));
   if(!res) return;
-  const {error} = res;
-  if(error){ authMsg(escapeHtml(friendlyAuthError(error))); return; }
+  if(res.error){ authMsg(escapeHtml(friendlyAuthError(res.error))); input.select(); return; }
+  // Signed in: the auth listener loads the profile and redraws the page.
+  state.signInReason = null;
+  clearTimeout(resendTimer);
 }
 
 async function completeProfileWith(name, town){
