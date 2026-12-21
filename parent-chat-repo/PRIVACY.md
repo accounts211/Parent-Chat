@@ -2,7 +2,7 @@
 
 Parent Chat stores account email addresses, names, selected towns, posts, replies, marketplace listings, reports, and optional listing photos in Supabase.
 
-The service uses this information to provide sign-in, local filtering, community features, moderation, and Premium access. Email addresses are not displayed in public community views. They are visible only to explicitly allowlisted administrators for operational purposes.
+The service uses this information to provide sign-in, local filtering, community features and moderation. Email addresses are not displayed in public community views. They are visible only to explicitly allowlisted administrators for operational purposes.
 
 Administrators must use the minimum access needed for moderation and member support. Admin dashboard access is recorded. Do not download or share member data outside the service. Delete or anonymise data when it is no longer needed, subject to legal, safety, payment, and dispute-retention requirements.
 
