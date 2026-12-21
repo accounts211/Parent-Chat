@@ -6,6 +6,7 @@
   "homepage": "https://example.com",
   "scripts": {
     "start": "python3 -m http.server 8000 --bind 127.0.0.1",
-    "ios": "echo 'Use Xcode on macOS to open the iOS wrapper under ios/ParentChatApp'"
+    "ios": "echo 'Use Xcode on macOS to open the iOS wrapper under ios/ParentChatApp'",
+    "test": "node --experimental-strip-types --no-warnings --test supabase/functions/tests/stripe-webhook.test.ts"
   }
 }
