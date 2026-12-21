@@ -103,6 +103,7 @@
   .premium-btn{background:linear-gradient(120deg,var(--ochre),var(--ochre-light));color:#3a2e12;border:none;border-radius:999px;padding:12px 20px;font-weight:700;font-size:14px;box-shadow:var(--shadow);}
   .premium-btn:hover{filter:brightness(1.04);}
   body.premium-off .premium-only{display:none !important;}
+  body.premium-off .dashgrid{grid-template-columns:minmax(0,560px);justify-content:center;}
 
   .dash-banner{border-radius:20px;padding:18px 22px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-shadow:var(--shadow);}
   .dash-banner.free{background:var(--card);border:1px solid var(--line);}
@@ -602,6 +603,10 @@ const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/test_9B69AV3u5arA8s23FV3cc00
 // so setting this back to true brings Premium back exactly as it was.
 const PREMIUM_ENABLED = false;
 document.body.classList.toggle("premium-off", !PREMIUM_ENABLED);
+// While off, take the Premium-only parts out of the page altogether, so they
+// can't be found by inspecting it either (not just hidden).
+if(!PREMIUM_ENABLED) document.querySelectorAll(".premium-only, #overlayUpgrade").forEach(el=>el.remove());
+const byId = id => document.getElementById(id) || {value:"", checked:false, addEventListener(){}, set textContent(v){}, set innerHTML(v){}};
 
 const CONFIGURED = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
 const sb = CONFIGURED ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -1008,7 +1013,7 @@ function renderTopBanner(){
   if(!PREMIUM_ENABLED){
     el.innerHTML = m ? "" : `<div class="dash-banner free">
       <div><h4>Join Parent Chat</h4><p>Create a free account to post events, join the forum and buy or sell second-hand kit.</p></div>
-      <button class="premium-btn" onclick="goToTab('members')">Get started</button>
+      <button class="primary-btn" onclick="goToTab('members')">Get started</button>
     </div>`;
   } else if(!m){
     el.innerHTML = `<div class="dash-banner free">
@@ -1046,7 +1051,7 @@ function wireModals(){
     if(!currentMember()){ promptSignIn("Sign in to list an item."); return; }
     pendingPhoto=null; document.getElementById("mkPhotoPreview").innerHTML="📷"; openModal("overlayListing");
   });
-  document.getElementById("openSaveSearch").addEventListener("click", openSaveSearchModal);
+  byId("openSaveSearch").addEventListener("click", openSaveSearchModal);
   document.querySelectorAll("[data-close]").forEach(el=>el.addEventListener("click", closeAllModals));
   document.querySelectorAll(".overlay").forEach(ov=>ov.addEventListener("click", e=>{ if(e.target===ov) closeAllModals(); }));
 
@@ -1057,7 +1062,7 @@ function wireModals(){
     closeAllModals();
   });
 
-  document.getElementById("evFeatured").addEventListener("change", (e)=>{
+  byId("evFeatured").addEventListener("change", (e)=>{
     if(!isPremium()){ e.target.checked = false; }
   });
 
@@ -1072,14 +1077,14 @@ function wireModals(){
       description: document.getElementById("evDesc").value.trim(),
       town, author: document.getElementById("evAuthor").value.trim() || m.name,
       posted_by: m.id,
-      featured: isPremium() && document.getElementById("evFeatured").checked,
+      featured: isPremium() && byId("evFeatured").checked,
       discount_note: PREMIUM_ENABLED ? document.getElementById("evDiscount").value.trim() : ""
     };
     const {data, error} = await sb.from("events").insert(row).select().single();
     if(error){ alert("Couldn't post that — please try again."); console.error(error); return; }
     state.events.unshift(mapEventFromDb(data));
-    renderEvents(); renderDashboardWidget(); closeAllModals();
-    clearForm(["evTitle","evDate","evDesc","evAuthor","evDiscount"]); document.getElementById("evTown").value=""; document.getElementById("evFeatured").checked=false;
+    renderEvents(); closeAllModals();
+    clearForm(["evTitle","evDate","evDesc","evAuthor","evDiscount"]); document.getElementById("evTown").value=""; byId("evFeatured").checked=false;
   });
 
   document.getElementById("submitThread").addEventListener("click", async ()=>{
@@ -1127,7 +1132,7 @@ function wireModals(){
     pendingPhoto = null; document.getElementById("mkPhotoPreview").innerHTML="📷"; document.getElementById("mkPhotoInput").value="";
   });
 
-  document.getElementById("confirmUpgrade").addEventListener("click", ()=>{
+  byId("confirmUpgrade").addEventListener("click", ()=>{
     const m = currentMember();
     if(!m || !PREMIUM_ENABLED) return;
     if(STRIPE_PAYMENT_LINK.startsWith("YOUR_")){
@@ -1141,12 +1146,12 @@ function wireModals(){
   });
 }
 function prepEventForm(){
-  const chk = document.getElementById("evFeatured");
-  const hint = document.getElementById("evFeaturedHint");
+  const chk = byId("evFeatured");
+  const hint = byId("evFeaturedHint");
   if(isPremium()){ chk.disabled=false; hint.textContent = "As a Premium member, your event can pin to the top."; }
   else { chk.disabled=true; hint.innerHTML = 'Premium members only. <a href="#" onclick="closeAllModals();goToTab(\'members\');return false;" style="color:var(--sage-deep);font-weight:600;">Upgrade in Members</a>'; }
 }
-function clearForm(ids){ ids.forEach(id=>document.getElementById(id).value=""); }
+function clearForm(ids){ ids.forEach(id=>byId(id).value=""); }
 function openModal(id){ document.getElementById(id).classList.add("show"); }
 function closeAllModals(){ document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("show")); }
 
@@ -1566,14 +1571,14 @@ function renderMembersPanel(){
           <div style="margin-top:16px;"><button class="ghost-btn" id="doLogout">Log out</button></div>
         </div>
 
-        <div class="dashcard premium-only">
+        ${PREMIUM_ENABLED ? `<div class="dashcard premium-only">
           <h3>Premium perks</h3>
           <ul class="perklist">
             <li><span class="ic">★</span> Save marketplace searches &amp; get notified of new matches</li>
             <li><span class="ic">★</span> Discounts at selected farms, events &amp; places</li>
             <li><span class="ic">★</span> Got a business? Feature it at the top of Events</li>
           </ul>
-        </div>
+        </div>` : ""}
 
         <div class="dashcard">
           <h3>Saved for later</h3>
@@ -1588,7 +1593,7 @@ function renderMembersPanel(){
         ${isAdmin() ? renderAdminCard() : ""}
       </div>
 
-      <div>
+      ${PREMIUM_ENABLED ? `<div>
         <div class="dashcard premium-only ${m.premium?'':'lockwrap'}">
           <div class="${m.premium?'':'locked'}">
             <h3>Saved marketplace searches</h3>
@@ -1609,7 +1614,7 @@ function renderMembersPanel(){
           <ul class="perklist">${deals}</ul>
           ${m.premium? '<p style="font-size:11.5px;color:var(--muted);">Show your account on the Members tab at the venue to redeem.</p>' : '<p style="font-size:11.5px;color:var(--muted);">Upgrade to Premium to redeem these.</p>'}
         </div>
-      </div>
+      </div>` : ""}
     </div>
   `;
 
