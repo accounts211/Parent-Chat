@@ -302,7 +302,13 @@
     }
     .install-banner p{margin:0;font-size:12.5px;color:var(--charcoal-soft);}
     .install-banner button{background:var(--sage);color:#fff;border:none;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;white-space:nowrap;}
+    .install-actions{display:flex;align-items:center;gap:6px;}
+    .install-banner button.install-dismiss{background:none;color:var(--muted);padding:4px 6px;font-size:20px;line-height:1;font-weight:400;}
+    /* Already installed, or hidden by the parent: no banner. */
+    body.app-installed .install-banner, body.install-hidden .install-banner{display:none;}
   }
+  .install-steps{margin:0 0 6px;padding-left:20px;font-size:14px;line-height:1.6;color:var(--charcoal);}
+  .install-steps li{margin-bottom:8px;}
 </style>
 </head>
 <body class="premium-off">
@@ -354,7 +360,10 @@
 
   <div class="install-banner" id="installBanner">
     <p>Add Parent Chat to your home screen for the full app experience.</p>
-    <button id="installBtn">Add app</button>
+    <div class="install-actions">
+      <button id="installBtn">Add app</button>
+      <button id="installDismiss" class="install-dismiss" aria-label="Hide this">&times;</button>
+    </div>
   </div>
 
   <div class="banner" id="setupBanner" style="display:none;border-color:#C77B4F;">
@@ -569,6 +578,15 @@
     <div class="field"><label>Details (optional)</label><textarea id="repDetails" placeholder="Anything that would help us look into this..."></textarea></div>
     <div id="repMsg"></div>
     <div class="modal-actions"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="submitReport">Send report</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlayInstall">
+  <div class="modal">
+    <button class="close-x" data-close>&times;</button>
+    <h3>Add Parent Chat to your home screen</h3>
+    <ol class="install-steps" id="installSteps"></ol>
+    <div class="modal-actions"><button class="primary-btn" data-close>Got it</button></div>
   </div>
 </div>
 
@@ -1072,19 +1090,54 @@ function promptSignIn(reason){
 }
 
 // ---------- PWA install prompt ----------
+// Chrome and Edge on Android offer a one-tap install (beforeinstallprompt).
+// iPhone Safari, Firefox and others never do, so for them the button shows
+// step-by-step instructions instead of doing nothing.
 let deferredInstallPrompt = null;
+const isStandaloneApp = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+if(isStandaloneApp) document.body.classList.add("app-installed");
+if(loadPersonal("install-hidden", false)) document.body.classList.add("install-hidden");
 window.addEventListener("beforeinstallprompt", (e)=>{
   e.preventDefault();
   deferredInstallPrompt = e;
-  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
-  if(!isStandalone) document.getElementById("installBanner").style.display = "flex";
 });
-document.getElementById("installBtn")?.addEventListener("click", async ()=>{
-  if(!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  await deferredInstallPrompt.userChoice;
+window.addEventListener("appinstalled", ()=>{
   deferredInstallPrompt = null;
-  document.getElementById("installBanner").style.display = "none";
+  document.body.classList.add("app-installed");
+});
+function installSteps(){
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const shareIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  if(isIOS){
+    const inSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|GSA/.test(ua);
+    return (inSafari ? "" : "<li>Open this page in <strong>Safari</strong> first.</li>") +
+      `<li>Tap the <strong>Share</strong> button ${shareIcon} at the bottom of the screen (or top on iPad).</li>` +
+      "<li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>" +
+      "<li>Tap <strong>Add</strong>. Parent Chat will appear with your other apps.</li>";
+  }
+  if(/Android/.test(ua)){
+    return "<li>Tap your browser's <strong>menu</strong> (the three dots &#8942; at the top right).</li>" +
+      "<li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>" +
+      "<li>Tap <strong>Install</strong> or <strong>Add</strong> to confirm.</li>";
+  }
+  return "<li>Open your browser's <strong>menu</strong>.</li>" +
+    "<li>Choose <strong>Install Parent Chat</strong> or <strong>Add to Home Screen</strong>.</li>";
+}
+document.getElementById("installBtn")?.addEventListener("click", async ()=>{
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    if(choice && choice.outcome === "accepted") document.body.classList.add("app-installed");
+    return;
+  }
+  document.getElementById("installSteps").innerHTML = installSteps();
+  openModal("overlayInstall");
+});
+document.getElementById("installDismiss")?.addEventListener("click", ()=>{
+  savePersonal("install-hidden", true);
+  document.body.classList.add("install-hidden");
 });
 if("serviceWorker" in navigator){
   window.addEventListener("load", ()=>{
