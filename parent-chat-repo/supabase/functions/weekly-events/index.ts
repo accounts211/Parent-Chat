@@ -1,8 +1,8 @@
 // weekly-events: finds this week's family events near every town Parent Chat
 // covers and saves them to public.local_events.
 //
-// Runs every Monday at 05:00 UTC from pg_cron (see the
-// 202612220001_weekly_local_events migration). It can also be run by hand:
+// Runs every Monday from 05:00 UTC from pg_cron, in three parts five minutes
+// apart (see the weekly_local_events migrations). It can also be run by hand:
 //
 //   select net.http_post(
 //     url := (select decrypted_secret from vault.decrypted_secrets where name = 'weekly_events_url'),
@@ -194,10 +194,14 @@ Deno.serve(async (req) => {
   const tmKey = Deno.env.get("TICKETMASTER_KEY");
   if (!serpKey && !tmKey) return Response.json({ error: "Set SERPAPI_KEY and/or TICKETMASTER_KEY" }, { status: 500 });
 
-  const towns = onlyTowns || Object.keys(TOWNS);
+  // A run of all 50 towns takes longer than an Edge Function may run, so the
+  // Monday job calls this in parts: {"part":1,"parts":3} does every third town.
+  const parts = Number.isInteger(body.parts) && body.parts > 1 ? body.parts : 1;
+  const part = Number.isInteger(body.part) && body.part >= 1 && body.part <= parts ? body.part : 1;
+  const towns = onlyTowns || Object.keys(TOWNS).filter((_, i) => i % parts === part - 1);
   const errors: string[] = [];
   const searchLog: unknown[] = [];
-  const batches = await pool(towns, 5, async (town) => {
+  const batches = await pool(towns, 8, async (town) => {
     const rows: Row[] = [];
     if (serpKey) { try { rows.push(...await fromGoogle(town, weekStart, serpKey, searchLog, query, chips)); } catch (e) { errors.push(String(e)); } }
     if (tmKey) { try { rows.push(...await fromTicketmaster(town, TOWNS[town], weekStart, tmKey)); } catch (e) { errors.push(String(e)); } }
