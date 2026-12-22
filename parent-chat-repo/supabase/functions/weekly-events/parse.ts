@@ -10,13 +10,20 @@ export type Category =
 const CATEGORY_WORDS: [Category, RegExp][] = [
   ["baby", /\b(baby|babies|toddlers?|under[- ]?(5|fives?|3s?)|pre-?school|rhyme ?time|sensory|bumps?|buggy|newborn|mini ?music)\b/i],
   ["festive", /\b(christmas|xmas|santa|father christmas|grotto|elves?|elf|nativity|carols?|panto(mime)?|new year|easter|halloween|pumpkins?|bonfire|fireworks?|valentines?|half[- ]term)\b/i],
-  ["shows", /\b(theatre|theater|show|musical|concert|gig|live music|orchestra|choir|puppets?|magic(ian)?|circus|cinema|film|screening|movie|comedy|ballet|opera|storyteller|performance)\b/i],
+  ["shows", /\b(theatre|theater|show|musical|concert|gig|live music|orchestra|choir|puppets?|magic(ian)?|circus|cinema|film|screening|movie|comedy|ballet|opera|storyteller|performance|picturehouse|playhouse|dome|press night|aladdin|cinderella|bubble ?show|stick man|gruffalo)\b/i],
   ["arts", /\b(crafts?|crafty|art|arts|painting|paint|drawing|pottery|clay|lego|build|making|maker|workshop|story ?time|stories|library|book|reading|sewing|knit)\b/i],
   ["sport", /\b(swim(ming)?|football|rugby|cricket|tennis|parkrun|junior parkrun|run|running|races?|sports?|gym|gymnastics|climbing|skate|skating|ice rink|cycling|bike|yoga|dance class|martial|karate|trampoline)\b/i],
   ["outdoors", /\b(walks?|nature|wildlife|farm|park|gardens?|trail|beach|forest|woods?|woodland|outdoors?|bird|bug hunt|pond|nature reserve|country park|picnic|camping)\b/i],
   ["learning", /\b(museum|science|stem|history|historic|exhibition|gallery|talk|lecture|coding|robots?|dinosaurs?|planetarium|heritage|castle|discovery)\b/i],
   ["markets", /\b(market|fair|fayre|fete|fête|festival|car boot|craft fair|food fest|street party|open day|sale)\b/i],
 ];
+
+// Listings a parents' site shouldn't show: nights out and adults-only events.
+const ADULTS_ONLY = /\b(bar ?crawl|pub ?crawl|shots|club night|nightclub|club entry|over[- ]?(18|21|25|30|40)s?|adults? only|singles|speed dating|cocktails?|wine tasting|beer festival|rave|burlesque|strip|drag brunch|hen party|stag)\b|\b18\+/i;
+
+export function isAdultsOnly(...texts: (string | null | undefined)[]): boolean {
+  return ADULTS_ONLY.test(texts.filter(Boolean).join(" "));
+}
 
 export function categorise(...texts: (string | null | undefined)[]): Category {
   const text = texts.filter(Boolean).join(" ");
@@ -91,7 +98,7 @@ export function parseGoogleWhen(
     if (end === start) {
       // Drop the weekday and date, keep the times: "10 AM – 4 PM".
       time = when
-        .replace(/^\s*[A-Za-z]{3,9},?\s*/, "")
+        .replace(/^\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\s*/i, "")
         .replace(MONTH_DAY, "")
         .replace(/^[\s,]+/, "")
         .replace(/\s+(GMT|BST|UTC)(\+\d+)?$/i, "")

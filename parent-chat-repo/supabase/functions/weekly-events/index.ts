@@ -23,7 +23,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  addDays, categorise, eventKey, findPostcode, haversineMiles,
+  addDays, categorise, eventKey, findPostcode, haversineMiles, isAdultsOnly,
   mondayOf, overlapsWeek, parseGoogleWhen,
 } from "./parse.ts";
 
@@ -56,19 +56,31 @@ type Row = {
   category: string; week_start: string;
 };
 
+
 const clip = (s: unknown, n: number) => (typeof s === "string" ? s.trim().slice(0, n) : null) || null;
 
 // ---------- Google Events via SerpApi ----------
-async function fromGoogle(town: string, weekStart: string, key: string): Promise<Row[]> {
+// Search words, with {town} swapped for the town's name. Dry runs can try
+// other wording by sending "query" (and "chips") in the request body.
+const DEFAULT_QUERY = "family events in {town}, UK";
+const DEFAULT_CHIPS = "date:week";
+
+// `log` collects what each search returned before filtering; dry runs send
+// it back so a run that finds little can be explained.
+async function fromGoogle(town: string, weekStart: string, key: string, log: unknown[], query = DEFAULT_QUERY, chips = DEFAULT_CHIPS): Promise<Row[]> {
   const params = new URLSearchParams({
     engine: "google_events",
-    q: `kids and family events in ${town}`,
-    htichips: "date:week",
+    q: query.replaceAll("{town}", town),
     gl: "uk", hl: "en", api_key: key,
   });
+  if (chips) params.set("htichips", chips);
   const res = await fetch(`https://serpapi.com/search.json?${params}`);
   if (!res.ok) throw new Error(`SerpApi ${town}: HTTP ${res.status}`);
   const json = await res.json();
+  log.push({
+    town, found: (json.events_results || []).length, note: json.error || null,
+    dates: (json.events_results || []).slice(0, 5).map((e: { date?: unknown }) => e.date),
+  });
   const rows: Row[] = [];
   for (const ev of json.events_results || []) {
     const when = parseGoogleWhen(ev.date?.start_date, ev.date?.when, weekStart);
@@ -76,7 +88,7 @@ async function fromGoogle(town: string, weekStart: string, key: string): Promise
     const address = Array.isArray(ev.address) ? ev.address.join(", ") : clip(ev.address, 300);
     const venue = clip(ev.venue?.name, 160) || (Array.isArray(ev.address) ? clip(ev.address[0], 160) : null);
     const title = clip(ev.title, 200);
-    if (!title) continue;
+    if (!title || isAdultsOnly(title, ev.description)) continue;
     rows.push({
       source: "google_events",
       external_key: eventKey("g", title, when.start, venue),
@@ -109,7 +121,7 @@ async function fromTicketmaster(town: string, [lat, lng]: [number, number], week
     if (!start) continue;
     const v = ev._embedded?.venues?.[0] || {};
     const title = clip(ev.name, 200);
-    if (!title) continue;
+    if (!title || isAdultsOnly(title, ev.info)) continue;
     const address = [v.address?.line1, v.city?.name, v.postalCode].filter(Boolean).join(", ") || null;
     const genre = [ev.classifications?.[0]?.segment?.name, ev.classifications?.[0]?.genre?.name].join(" ");
     rows.push({
@@ -175,15 +187,19 @@ Deno.serve(async (req) => {
   const onlyTowns: string[] | null = Array.isArray(body.towns) ? body.towns.filter((t: string) => TOWNS[t]) : null;
   const weekStart = body.week_start && /^\d{4}-\d{2}-\d{2}$/.test(body.week_start) ? body.week_start : mondayOf(new Date());
 
+  const query = dryRun && typeof body.query === "string" && body.query.includes("{town}") ? body.query : DEFAULT_QUERY;
+  const chips = dryRun && typeof body.chips === "string" ? body.chips : DEFAULT_CHIPS;
+
   const serpKey = Deno.env.get("SERPAPI_KEY");
   const tmKey = Deno.env.get("TICKETMASTER_KEY");
   if (!serpKey && !tmKey) return Response.json({ error: "Set SERPAPI_KEY and/or TICKETMASTER_KEY" }, { status: 500 });
 
   const towns = onlyTowns || Object.keys(TOWNS);
   const errors: string[] = [];
+  const searchLog: unknown[] = [];
   const batches = await pool(towns, 5, async (town) => {
     const rows: Row[] = [];
-    if (serpKey) { try { rows.push(...await fromGoogle(town, weekStart, serpKey)); } catch (e) { errors.push(String(e)); } }
+    if (serpKey) { try { rows.push(...await fromGoogle(town, weekStart, serpKey, searchLog, query, chips)); } catch (e) { errors.push(String(e)); } }
     if (tmKey) { try { rows.push(...await fromTicketmaster(town, TOWNS[town], weekStart, tmKey)); } catch (e) { errors.push(String(e)); } }
     return rows;
   });
@@ -200,7 +216,7 @@ Deno.serve(async (req) => {
   }
   const rows = [...byKey.values()];
 
-  if (dryRun) return Response.json({ week_start: weekStart, count: rows.length, errors, rows });
+  if (dryRun) return Response.json({ week_start: weekStart, count: rows.length, errors, searches: searchLog, rows });
 
   for (let i = 0; i < rows.length; i += 500) {
     const { error } = await sb.from("local_events").upsert(rows.slice(i, i + 500), { onConflict: "external_key" });
