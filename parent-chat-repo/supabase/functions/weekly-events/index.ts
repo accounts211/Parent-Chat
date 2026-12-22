@@ -4,18 +4,22 @@
 // Runs every Monday at 05:00 UTC from pg_cron (see the
 // 202612220001_weekly_local_events migration). It can also be run by hand:
 //
-//   curl -X POST https://<project>.supabase.co/functions/v1/weekly-events \
-//     -H "x-cron-secret: <WEEKLY_EVENTS_CRON_SECRET>" -d '{"dry_run":true}'
+//   select net.http_post(
+//     url := (select decrypted_secret from vault.decrypted_secrets where name = 'weekly_events_url'),
+//     headers := jsonb_build_object('Content-Type','application/json','x-cron-secret',
+//       (select decrypted_secret from vault.decrypted_secrets where name = 'weekly_events_cron_secret')),
+//     body := '{"dry_run":true}'::jsonb, timeout_milliseconds := 150000);
 //
-// dry_run returns what it found without saving anything.
+// dry_run returns what it found without saving anything (read the answer
+// from net._http_response). The x-cron-secret header is checked against
+// the weekly_events_cron_secret Vault secret, so only the database can run it.
 //
 // Sources (each is used only when its key is set as a function secret):
 //   SERPAPI_KEY       Google's own "Events" search results, via SerpApi.
-//                     One search per town per week (~48 towns → ~210 a month).
+//                     One search per town per week (50 towns → about 215 a month).
 //   TICKETMASTER_KEY  Ticketmaster Discovery API (free key, family events only).
-// Other secrets:
-//   WEEKLY_EVENTS_CRON_SECRET  shared with the cron job so only it can run this.
-//   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY  provided by Supabase automatically.
+// Provided by Supabase automatically:
+//   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
@@ -59,7 +63,6 @@ async function fromGoogle(town: string, weekStart: string, key: string): Promise
   const params = new URLSearchParams({
     engine: "google_events",
     q: `kids and family events in ${town}`,
-    location: `${town}, England, United Kingdom`,
     htichips: "date:week",
     gl: "uk", hl: "en", api_key: key,
   });
@@ -164,10 +167,9 @@ async function pool<T, R>(items: T[], size: number, fn: (t: T) => Promise<R>): P
 }
 
 Deno.serve(async (req) => {
-  const secret = Deno.env.get("WEEKLY_EVENTS_CRON_SECRET");
-  if (!secret || req.headers.get("x-cron-secret") !== secret) {
-    return new Response("Not allowed", { status: 401 });
-  }
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: allowed } = await sb.rpc("weekly_events_secret_ok", { candidate: req.headers.get("x-cron-secret") || "" });
+  if (allowed !== true) return new Response("Not allowed", { status: 401 });
   const body = await req.json().catch(() => ({}));
   const dryRun = !!body.dry_run;
   const onlyTowns: string[] | null = Array.isArray(body.towns) ? body.towns.filter((t: string) => TOWNS[t]) : null;
@@ -200,7 +202,6 @@ Deno.serve(async (req) => {
 
   if (dryRun) return Response.json({ week_start: weekStart, count: rows.length, errors, rows });
 
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   for (let i = 0; i < rows.length; i += 500) {
     const { error } = await sb.from("local_events").upsert(rows.slice(i, i + 500), { onConflict: "external_key" });
     if (error) return Response.json({ error: error.message, errors }, { status: 500 });

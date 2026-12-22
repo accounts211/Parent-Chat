@@ -49,12 +49,29 @@ grant select on public.local_events to anon, authenticated;
 --
 -- Runs the Edge Function at 05:00 UTC every Monday (5 AM in winter, 6 AM in
 -- British Summer Time), so the week's listings are there before breakfast.
--- The function's URL and a secret it checks are kept in Vault rather than in
--- this file. Before this schedule can work, add them once in the SQL editor:
---
---   select vault.create_secret('https://vhecnrfblhooigqbkizu.supabase.co/functions/v1/weekly-events', 'weekly_events_url');
---   select vault.create_secret('<same value as the WEEKLY_EVENTS_CRON_SECRET function secret>', 'weekly_events_cron_secret');
+-- The function's URL and a random secret live in Vault. The cron job sends
+-- the secret and the function checks it with weekly_events_secret_ok(), so
+-- nobody else can set off a run (each run uses paid searches).
 -- ---------------------------------------------------------------------------
+select vault.create_secret('https://vhecnrfblhooigqbkizu.supabase.co/functions/v1/weekly-events', 'weekly_events_url')
+where not exists (select 1 from vault.secrets where name = 'weekly_events_url');
+select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'weekly_events_cron_secret')
+where not exists (select 1 from vault.secrets where name = 'weekly_events_cron_secret');
+
+create or replace function public.weekly_events_secret_ok(candidate text)
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from vault.decrypted_secrets
+    where name = 'weekly_events_cron_secret' and decrypted_secret = candidate and candidate <> ''
+  );
+$$;
+revoke all on function public.weekly_events_secret_ok(text) from public, anon, authenticated;
+grant execute on function public.weekly_events_secret_ok(text) to service_role;
+
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
