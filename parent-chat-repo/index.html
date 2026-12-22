@@ -1638,8 +1638,9 @@ function renderWeekly(){
   section.style.display = "";
   const mon = state.weekStart, today = isoDay(new Date());
   const days = Array.from({length:7}, (_,i)=>addDaysIso(mon, i));
-  if(state.weekDay === "today") state.weekDay = days.includes(today) ? today : "all";
   const nearby = weeklyNearby();
+  // Start on today, unless nothing is on today: then show the whole week.
+  if(state.weekDay === "today") state.weekDay = days.includes(today) && nearby.some(e=>onDay(e,today)) ? today : "all";
 
   const range = new Date(mon+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" – "+new Date(days[6]+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
   document.getElementById("weekSub").textContent = state.homeTown
@@ -1701,7 +1702,15 @@ function weekCard(e){
   const when = multi ? "Until "+new Date(e.end_date+"T00:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}) : (e.time_label || "See listing for times");
   const desc = (e.description||"").length > 140 ? e.description.slice(0,137).trim()+"…" : (e.description||"");
   const safeUrl = /^https?:\/\//i.test(e.url||"") ? e.url : null;
-  const dir = e.lat!=null ? directionsUrl({lat:e.lat, lng:e.lng}) : null;
+  // Most web listings give a venue but no postcode, so their pin is only the
+  // town centre: look the venue up on the map instead, and name the town
+  // rather than showing a distance that isn't real.
+  const tc = townCoords[e.town];
+  const roughPin = tc && e.lat!=null && Math.abs(e.lat-tc[0])<1e-4 && Math.abs(e.lng-tc[1])<1e-4;
+  const place = [e.venue, e.address].filter(Boolean).join(", ");
+  const dir = place ? "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(place)
+            : (e.lat!=null ? directionsUrl({lat:e.lat, lng:e.lng}) : null);
+  const distText = roughPin ? (e.town ? "In "+e.town : "") : (e.dist!=null ? e.dist.toFixed(1)+" mi away" : (e.town||""));
   // Venue in bold, then the rest of the address (without repeating the venue).
   let addr = e.address || "";
   if(e.venue && addr.toLowerCase().startsWith(e.venue.toLowerCase())) addr = addr.slice(e.venue.length).replace(/^[,\s]+/,"");
@@ -1713,8 +1722,8 @@ function weekCard(e){
     ${where?`<p class="where">📍 ${where}</p>`:""}
     ${desc?`<p class="desc">${escapeHtml(desc)}</p>`:""}
     <div class="meta-row">
-      <span class="wk-links">${safeUrl?`<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">Details</a>`:""}${dir?`<a href="${dir}" target="_blank" rel="noopener">Directions</a>`:""}</span>
-      <span class="dist">${e.dist!=null? e.dist.toFixed(1)+" mi away" : escapeHtml(e.town||"")}</span>
+      <span class="wk-links">${safeUrl?`<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">Details</a>`:""}${dir?`<a href="${escapeHtml(dir)}" target="_blank" rel="noopener">Map</a>`:""}</span>
+      <span class="dist">${escapeHtml(distText)}</span>
     </div>
   </div>`;
 }
