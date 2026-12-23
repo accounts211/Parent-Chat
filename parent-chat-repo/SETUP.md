@@ -88,6 +88,11 @@ and only ever writes notifications, never lets anyone read others' filters.
      select `checkout.session.completed` and
      `customer.subscription.deleted` → **Add endpoint**. Copy the signing
      secret it shows you into `STRIPE_WEBHOOK_SECRET`.
+   - Payments are matched to the member who clicked Upgrade (Stripe's
+     `client_reference_id`), so a member can pay with any email. If no
+     member matches, the webhook answers with an error and Stripe retries,
+     so check **Developers → Webhooks** for failing events.
+   - To test the webhook code locally (Node 22+): `npm test`.
 6. Test: sign in, click Upgrade, pay with Stripe's test card
    `4242 4242 4242 4242` (any future date/CVC). You should land back on the
    app, see "Activating your Premium…", and the badge appears within a few
