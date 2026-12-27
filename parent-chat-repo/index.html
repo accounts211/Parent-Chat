@@ -25,9 +25,10 @@
     --taupe-light:#E4DBC9;
     --charcoal:#332E27;
     --charcoal-soft:#5C5548;
-    --muted:#8A8271;
+    --muted:#6B6557; /* darkened from #8A8271 so small grey text passes 4.5:1 contrast */
     --sage:#8A9678;
-    --sage-deep:#6C7A5C;
+    --sage-deep:#5A6750; /* darkened from #6C7A5C for 4.5:1 contrast */
+    --sage-dark:#4A5642;
     --sage-pale:#E7ECDF;
     --ochre:#B9924F;
     --ochre-light:#CDA968;
@@ -73,14 +74,14 @@
   .memberchip{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 16px;box-shadow:var(--shadow);}
   .memberchip .val{font-size:13px;font-weight:600;color:var(--charcoal);}
   .memberchip .premstar{color:var(--ochre);}
-  .memberchip button{background:var(--sage);color:#fff;border:none;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;}
-  .memberchip button:hover{background:var(--sage-deep);}
+  .memberchip button{background:var(--sage-deep);color:#fff;border:none;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;}
+  .memberchip button:hover{background:var(--sage-dark);}
 
   .locchip{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 8px 7px 16px;box-shadow:var(--shadow);}
   .locchip .lbl{font-size:12px;color:var(--muted);}
   .locchip .val{font-size:13px;font-weight:600;color:var(--charcoal);}
-  .locchip button{background:var(--sage);color:#fff;border:none;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;}
-  .locchip button:hover{background:var(--sage-deep);}
+  .locchip button{background:var(--sage-deep);color:#fff;border:none;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;}
+  .locchip button:hover{background:var(--sage-dark);}
 
   nav.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-top:10px;overflow-x:auto;}
   nav.tabs button{background:none;border:none;padding:13px 18px;font-size:14.5px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:color .15s;font-family:'Karla',sans-serif;}
@@ -95,8 +96,8 @@
   .panelhead h2{font-size:27px;font-weight:400;}
   .panelhead p{margin:6px 0 0;color:var(--charcoal-soft);font-size:14px;max-width:520px;}
   .headactions{display:flex;gap:10px;flex-wrap:wrap;}
-  .primary-btn{background:var(--sage);color:#fff;border:none;border-radius:999px;padding:12px 20px;font-weight:600;font-size:14px;box-shadow:var(--shadow);display:inline-flex;align-items:center;gap:8px;}
-  .primary-btn:hover{background:var(--sage-deep);}
+  .primary-btn{background:var(--sage-deep);color:#fff;border:none;border-radius:999px;padding:12px 20px;font-weight:600;font-size:14px;box-shadow:var(--shadow);display:inline-flex;align-items:center;gap:8px;}
+  .primary-btn:hover{background:var(--sage-dark);}
   .primary-btn:disabled{opacity:0.5;cursor:not-allowed;}
   .ghost-btn{background:transparent;border:1.5px solid var(--taupe);color:var(--charcoal);border-radius:999px;padding:10px 18px;font-weight:600;font-size:13.5px;}
   .ghost-btn:hover{background:var(--taupe-light);}
@@ -148,15 +149,15 @@
     .catchip{flex:0 0 auto;white-space:nowrap;}
   }
   .catchip{border:1.5px solid var(--taupe);border-radius:999px;background:var(--card);color:var(--charcoal);padding:8px 15px;font-size:13px;font-weight:600;}
-  .catchip.on{background:var(--sage);color:#fff;border-color:var(--sage);}
+  .catchip.on{background:var(--sage-deep);color:#fff;border-color:var(--sage-deep);}
   .maplayout{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;}
 
   /* This week near you (weekly local events found on the web) */
   .week-section{margin-top:44px;padding-top:30px;border-top:1px solid var(--taupe-light);}
   .week-section .catbar{margin-bottom:12px;}
   .daychip{display:flex;flex-direction:column;align-items:center;line-height:1.15;padding:7px 13px;}
-  .daychip small{font-size:10.5px;font-weight:600;opacity:.75;}
-  .daychip.past{opacity:.55;}
+  .daychip small{font-size:10.5px;font-weight:600;}
+  .daychip.past{background:transparent;border-style:dashed;}
   .daychip .n{font-size:10px;font-weight:700;margin-top:2px;}
   .week-day{margin-top:22px;}
   .week-day h3.dayhead{font-size:15px;font-weight:700;color:var(--charcoal);margin-bottom:12px;display:flex;align-items:baseline;gap:8px;}
@@ -185,9 +186,10 @@
   @media (max-width:820px){.maplayout{grid-template-columns:1fr;}}
   #map{height:520px;border-radius:20px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);}
   .placelist{max-height:520px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px;}
+  .leaflet-control-attribution a{text-decoration:underline;}
   .place-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;cursor:pointer;transition:.15s;}
   .place-item:hover{border-color:var(--ochre);background:#fff;}
-  .place-item h4{margin:0 0 3px;font-size:14.5px;font-family:'Fraunces',serif;font-weight:500;color:var(--charcoal);display:flex;align-items:center;gap:6px;}
+  .place-item h3{margin:0 0 3px;font-size:14.5px;font-family:'Fraunces',serif;font-weight:500;color:var(--charcoal);display:flex;align-items:center;gap:6px;}
   .place-item .town{font-size:12px;color:var(--muted);}
   .place-item .addr{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.35;}
 
@@ -272,7 +274,7 @@
   .saved-row button{background:none;border:none;color:var(--muted);font-size:12px;}
   .auth-toggle{display:flex;gap:6px;margin-bottom:20px;background:var(--cream);border-radius:999px;padding:4px;}
   .auth-toggle button{flex:1;border:none;background:none;padding:9px;border-radius:999px;font-weight:600;font-size:13px;color:var(--muted);}
-  .auth-toggle button.on{background:var(--sage);color:#fff;}
+  .auth-toggle button.on{background:var(--sage-deep);color:#fff;}
   .authform{display:none;}
   .authform.on{display:block;}
   .msg-line{font-size:12.5px;padding:9px 12px;border-radius:12px;margin-bottom:12px;}
@@ -333,7 +335,7 @@
       padding:12px 14px;margin-bottom:16px;box-shadow:var(--shadow);
     }
     .install-banner p{margin:0;font-size:12.5px;color:var(--charcoal-soft);}
-    .install-banner button{background:var(--sage);color:#fff;border:none;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;white-space:nowrap;}
+    .install-banner button{background:var(--sage-deep);color:#fff;border:none;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;white-space:nowrap;}
     .install-actions{display:flex;align-items:center;gap:6px;}
     .install-banner button.install-dismiss{background:none;color:var(--muted);padding:4px 6px;font-size:20px;line-height:1;font-weight:400;}
     /* Already installed, or hidden by the parent: no banner. */
@@ -364,7 +366,7 @@
     </div>
     <div class="headright">
       <div class="bellwrap" id="bellWrap">
-        <button class="bellbtn" id="bellBtn">🔔<span class="bellcount" id="bellCount">0</span></button>
+        <button class="bellbtn" id="bellBtn" aria-label="Notifications">🔔<span class="bellcount" id="bellCount">0</span></button>
         <div class="belldrop" id="bellDrop">
           <h4>Notifications <button id="markAllRead">mark all read</button></h4>
           <div id="notifList"></div>
@@ -372,7 +374,7 @@
       </div>
       <div class="memberchip" id="memberChip">
         <span class="val" id="memberChipLabel">Sign in</span>
-        <button id="memberChipBtn">Go</button>
+        <button id="memberChipBtn" aria-describedby="memberChipLabel">Go</button>
       </div>
       <div class="locchip">
         <span class="lbl">Your area</span>
@@ -382,7 +384,7 @@
     </div>
   </header>
 
-  <nav class="tabs">
+  <nav class="tabs" aria-label="Sections">
     <button data-tab="events" class="active">Events</button>
     <button data-tab="map">Map</button>
     <button data-tab="forum">Forum</button>
@@ -390,6 +392,7 @@
     <button data-tab="members">Members</button>
   </nav>
 
+  <main id="main">
   <div class="install-banner" id="installBanner">
     <p>Add Parent Chat to your home screen for the full app experience.</p>
     <div class="install-actions">
@@ -415,7 +418,7 @@
       </div>
       <button class="primary-btn" id="openEventForm">+ Post an event</button>
     </div>
-    <div class="search-row"><input type="text" id="eventsSearch" placeholder="Search events…"></div>
+    <div class="search-row"><input type="text" id="eventsSearch" aria-label="Search events" placeholder="Search events…"></div>
     <div class="grid" id="eventsGrid"></div>
 
     <!-- This week near you: found on the web every Monday (see supabase/functions/weekly-events) -->
@@ -458,7 +461,7 @@
       </div>
       <button class="primary-btn" id="openThreadForm">+ Start a thread</button>
     </div>
-    <div class="search-row"><input type="text" id="forumSearch" placeholder="Search threads…"></div>
+    <div class="search-row"><input type="text" id="forumSearch" aria-label="Search threads" placeholder="Search threads…"></div>
     <div id="threadList"></div>
   </section>
 
@@ -475,7 +478,7 @@
       </div>
     </div>
     <div class="safety-note">💛 Meeting up? Choose a public place, and take a look at the item before you pay.</div>
-    <div class="search-row"><input type="text" id="marketSearch" placeholder="Search listings…"></div>
+    <div class="search-row"><input type="text" id="marketSearch" aria-label="Search listings" placeholder="Search listings…"></div>
     <div class="grid" id="marketGrid"></div>
   </section>
 
@@ -486,6 +489,7 @@
     </div>
     <div id="membersContent"></div>
   </section>
+  </main>
 
   <footer class="credit">
     Parent Chat &mdash; made for parents in the Sussex &amp; Surrey area. Map data &copy; OpenStreetMap contributors.
@@ -496,7 +500,7 @@
 </div>
 
 
-<nav class="bottomnav" id="bottomNav">
+<nav class="bottomnav" id="bottomNav" aria-label="Sections">
   <button data-tab="events" class="active">
     <svg viewBox="0 0 24 24" fill="none" stroke="#8A8271" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>
     Events
@@ -521,26 +525,26 @@
 
 <!-- ===== MODALS ===== -->
 <div class="overlay" id="overlayArea">
-  <div class="modal">
-    <button class="close-x" data-close>&times;</button>
-    <h3>Set your area</h3>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlayAreaTitle">
+    <button class="close-x" data-close aria-label="Close">&times;</button>
+    <h3 id="overlayAreaTitle">Set your area</h3>
     <div class="locate-row"><button class="locate-btn" id="locateBtnModal">📍 Use my location</button></div>
     <div id="locateMsgModal" style="font-size:11.5px;color:var(--muted);margin-bottom:10px;"></div>
-    <div class="field"><label>Nearest town / village</label><select id="areaSelectModal"></select></div>
+    <div class="field"><label for="areaSelectModal">Nearest town / village</label><select id="areaSelectModal"></select></div>
     <div class="modal-actions"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="saveAreaBtn">Save</button></div>
   </div>
 </div>
 
 <div class="overlay" id="overlayEvent">
-  <div class="modal">
-    <button class="close-x" data-close>&times;</button>
-    <h3>Post an event</h3>
-    <div class="field"><label>Title</label><input id="evTitle" placeholder="e.g. Toddler sing &amp; sign session"></div>
-    <div class="field"><label>Date</label><input id="evDate" type="date"></div>
-    <div class="field"><label>Description</label><textarea id="evDesc" placeholder="What's happening, ages, cost..."></textarea></div>
-    <div class="field"><label>Town / village</label><select id="evTown"></select></div>
-    <div class="field"><label>Your name</label><input id="evAuthor" placeholder="e.g. Sarah"></div>
-    <div class="field premium-only"><label>Member perk (optional)</label><input id="evDiscount" placeholder="e.g. 10% off for Premium members"></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlayEventTitle">
+    <button class="close-x" data-close aria-label="Close">&times;</button>
+    <h3 id="overlayEventTitle">Post an event</h3>
+    <div class="field"><label for="evTitle">Title</label><input id="evTitle" placeholder="e.g. Toddler sing &amp; sign session"></div>
+    <div class="field"><label for="evDate">Date</label><input id="evDate" type="date"></div>
+    <div class="field"><label for="evDesc">Description</label><textarea id="evDesc" placeholder="What's happening, ages, cost..."></textarea></div>
+    <div class="field"><label for="evTown">Town / village</label><select id="evTown"></select></div>
+    <div class="field"><label for="evAuthor">Your name</label><input id="evAuthor" placeholder="e.g. Sarah"></div>
+    <div class="field premium-only"><label for="evDiscount">Member perk (optional)</label><input id="evDiscount" placeholder="e.g. 10% off for Premium members"></div>
     <div class="field checkline premium-only">
       <input type="checkbox" id="evFeatured">
       <label for="evFeatured">Feature this at the top of Events (Premium)</label>
@@ -551,21 +555,21 @@
 </div>
 
 <div class="overlay" id="overlayThread">
-  <div class="modal">
-    <button class="close-x" data-close>&times;</button>
-    <h3>Start a thread</h3>
-    <div class="field"><label>Title</label><input id="thTitle" placeholder="e.g. Any good weaning classes?"></div>
-    <div class="field"><label>Message</label><textarea id="thBody" placeholder="Share your question or news..."></textarea></div>
-    <div class="field"><label>Town / village</label><select id="thTown"></select></div>
-    <div class="field"><label>Your name</label><input id="thAuthor" placeholder="e.g. Priya"></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlayThreadTitle">
+    <button class="close-x" data-close aria-label="Close">&times;</button>
+    <h3 id="overlayThreadTitle">Start a thread</h3>
+    <div class="field"><label for="thTitle">Title</label><input id="thTitle" placeholder="e.g. Any good weaning classes?"></div>
+    <div class="field"><label for="thBody">Message</label><textarea id="thBody" placeholder="Share your question or news..."></textarea></div>
+    <div class="field"><label for="thTown">Town / village</label><select id="thTown"></select></div>
+    <div class="field"><label for="thAuthor">Your name</label><input id="thAuthor" placeholder="e.g. Priya"></div>
     <div class="modal-actions"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="submitThread">Post thread</button></div>
   </div>
 </div>
 
 <div class="overlay" id="overlayListing">
-  <div class="modal">
-    <button class="close-x" data-close>&times;</button>
-    <h3>Sell an item</h3>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlayListingTitle">
+    <button class="close-x" data-close aria-label="Close">&times;</button>
+    <h3 id="overlayListingTitle">Sell an item</h3>
     <div class="field">
       <label>Photo</label>
       <div class="photo-input-wrap">
@@ -573,38 +577,38 @@
         <label class="file-btn">Take / choose photo<input type="file" accept="image/*" capture="environment" id="mkPhotoInput"></label>
       </div>
     </div>
-    <div class="field"><label>Item</label><input id="mkTitle" placeholder="e.g. Bugaboo Bee pushchair"></div>
-    <div class="field"><label>Category</label>
+    <div class="field"><label for="mkTitle">Item</label><input id="mkTitle" placeholder="e.g. Bugaboo Bee pushchair"></div>
+    <div class="field"><label for="mkCategory">Category</label>
       <select id="mkCategory">
         <option>Pushchairs &amp; Travel</option><option>Clothing</option><option>Toys &amp; Games</option>
         <option>Nursery Furniture</option><option>Feeding</option><option>Books</option><option>Other</option>
       </select>
     </div>
-    <div class="field"><label>Price (£)</label><input id="mkPrice" type="number" min="0" placeholder="45"></div>
-    <div class="field"><label>Condition</label>
+    <div class="field"><label for="mkPrice">Price (£)</label><input id="mkPrice" type="number" min="0" placeholder="45"></div>
+    <div class="field"><label for="mkCondition">Condition</label>
       <select id="mkCondition"><option>New with tags</option><option>Excellent</option><option>Good</option><option>Well loved</option></select>
     </div>
-    <div class="field"><label>Description</label><textarea id="mkDesc" placeholder="Any details buyers should know..."></textarea></div>
-    <div class="field"><label>Town / village</label><select id="mkTown"></select></div>
-    <div class="field"><label>Your name</label><input id="mkAuthor" placeholder="e.g. Tom"></div>
-    <div class="field premium-only"><label>Member perk (optional)</label><input id="mkDiscount" placeholder="e.g. £5 off for Premium members"></div>
+    <div class="field"><label for="mkDesc">Description</label><textarea id="mkDesc" placeholder="Any details buyers should know..."></textarea></div>
+    <div class="field"><label for="mkTown">Town / village</label><select id="mkTown"></select></div>
+    <div class="field"><label for="mkAuthor">Your name</label><input id="mkAuthor" placeholder="e.g. Tom"></div>
+    <div class="field premium-only"><label for="mkDiscount">Member perk (optional)</label><input id="mkDiscount" placeholder="e.g. £5 off for Premium members"></div>
     <div class="modal-actions"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="submitListing">List item</button></div>
   </div>
 </div>
 
 <div class="overlay" id="overlaySaveSearch">
-  <div class="modal">
-    <button class="close-x" data-close>&times;</button>
-    <h3>Save a marketplace search</h3>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlaySaveSearchTitle">
+    <button class="close-x" data-close aria-label="Close">&times;</button>
+    <h3 id="overlaySaveSearchTitle">Save a marketplace search</h3>
     <div id="saveSearchBody"></div>
   </div>
 </div>
 
 <div class="overlay" id="overlayUpgrade">
-  <div class="modal">
-    <button class="close-x" data-close>&times;</button>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlayUpgradeTitle">
+    <button class="close-x" data-close aria-label="Close">&times;</button>
     <span class="founding-note">Founding member offer — first month free</span>
-    <h3>Upgrade to Premium</h3>
+    <h3 id="overlayUpgradeTitle">Upgrade to Premium</h3>
     <ul class="perklist">
       <li><span class="ic">★</span> Save marketplace searches &amp; get notified of new matches</li>
       <li><span class="ic">★</span> Discounts at selected farms, events &amp; places</li>
@@ -616,31 +620,31 @@
 </div>
 
 <div class="overlay" id="overlayReport">
-  <div class="modal">
-    <button class="close-x" data-close>&times;</button>
-    <h3>Report this</h3>
-    <div class="field"><label>Reason</label>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlayReportTitle">
+    <button class="close-x" data-close aria-label="Close">&times;</button>
+    <h3 id="overlayReportTitle">Report this</h3>
+    <div class="field"><label for="repReason">Reason</label>
       <select id="repReason"><option>Spam or advertising</option><option>Inappropriate content</option><option>Scam or fraud</option><option>Something else</option></select>
     </div>
-    <div class="field"><label>Details (optional)</label><textarea id="repDetails" placeholder="Anything that would help us look into this..."></textarea></div>
+    <div class="field"><label for="repDetails">Details (optional)</label><textarea id="repDetails" placeholder="Anything that would help us look into this..."></textarea></div>
     <div id="repMsg"></div>
     <div class="modal-actions"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="submitReport">Send report</button></div>
   </div>
 </div>
 
 <div class="overlay" id="overlayInstall">
-  <div class="modal">
-    <button class="close-x" data-close>&times;</button>
-    <h3>Add Parent Chat to your home screen</h3>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlayInstallTitle">
+    <button class="close-x" data-close aria-label="Close">&times;</button>
+    <h3 id="overlayInstallTitle">Add Parent Chat to your home screen</h3>
     <ol class="install-steps" id="installSteps"></ol>
     <div class="modal-actions"><button class="primary-btn" data-close>Got it</button></div>
   </div>
 </div>
 
 <div class="overlay" id="overlayGuidelines">
-  <div class="modal">
-    <button class="close-x" data-close>&times;</button>
-    <h3>Community guidelines</h3>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlayGuidelinesTitle">
+    <button class="close-x" data-close aria-label="Close">&times;</button>
+    <h3 id="overlayGuidelinesTitle">Community guidelines</h3>
     <ul class="perklist">
       <li><span class="ic">·</span> Be kind — you're talking to a neighbour, not a stranger on the internet.</li>
       <li><span class="ic">·</span> No spam, scams, or unrelated advertising in the forum or events.</li>
@@ -901,19 +905,19 @@ function directionsUrl(p){
   return "https://www.google.com/maps/dir/?api=1&destination="+p.lat+","+p.lng;
 }
 const catInfo = {
-  farm:{label:"Farms & Animals", color:"#6C7A5C"},
-  zoo:{label:"Zoos & Wildlife", color:"#4F7A6A"},
-  theme:{label:"Theme Parks", color:"#B05A3C"},
-  castle:{label:"Castles & History", color:"#7A6A8C"},
-  garden:{label:"National Trust & Gardens", color:"#5E8A4A"},
-  museum:{label:"Museums & Railways", color:"#8C5A6A"},
-  country:{label:"Country Parks & Woods", color:"#3F6B4F"},
-  park:{label:"Town Parks", color:"#7FA05A"},
-  gardencentre:{label:"Garden Centres & Farm Shops", color:"#9A8A4A"},
-  softplay:{label:"Soft Play & Indoor", color:"#B9924F"},
-  active:{label:"Trampolining & Leisure", color:"#C4783A"},
-  cafe:{label:"Play Caf\u00e9s", color:"#8C6A44"},
-  beach:{label:"Beaches & Seaside", color:"#6E8496"}
+  farm:{label:"Farms & Animals", color:"#6C7A5C", text:"#59644B"},
+  zoo:{label:"Zoos & Wildlife", color:"#4F7A6A", text:"#426659"},
+  theme:{label:"Theme Parks", color:"#B05A3C", text:"#944C32"},
+  castle:{label:"Castles & History", color:"#7A6A8C", text:"#695B78"},
+  garden:{label:"National Trust & Gardens", color:"#5E8A4A", text:"#476938"},
+  museum:{label:"Museums & Railways", color:"#8C5A6A", text:"#815362"},
+  country:{label:"Country Parks & Woods", color:"#3F6B4F", text:"#3C674C"},
+  park:{label:"Town Parks", color:"#7FA05A", text:"#546A3B"},
+  gardencentre:{label:"Garden Centres & Farm Shops", color:"#9A8A4A", text:"#6F6335"},
+  softplay:{label:"Soft Play & Indoor", color:"#B9924F", text:"#7A6034"},
+  active:{label:"Trampolining & Leisure", color:"#C4783A", text:"#895429"},
+  cafe:{label:"Play Caf\u00e9s", color:"#8C6A44", text:"#785B3A"},
+  beach:{label:"Beaches & Seaside", color:"#6E8496", text:"#546472"}
 };
 const dealPlaces = {
   "Drusillas":"10% off day tickets for Premium members",
@@ -1328,7 +1332,7 @@ function renderTopBanner(){
       <p>Set your area so Events, Forum and Marketplace can show you what's within <strong>10 miles</strong> of you.</p>
       <div class="locate-row" style="margin:0;">
         <button class="locate-btn" id="locateBtnBanner">📍 Use my location</button>
-        <select id="bannerTownSelect"></select>
+        <select id="bannerTownSelect" aria-label="Pick your town"></select>
       </div>
     </div>`;
     document.getElementById("bannerTownSelect").innerHTML = '<option value="">Or pick a town...</option>' + townNames.map(t=>`<option value="${t}">${t}</option>`).join("");
@@ -1627,8 +1631,8 @@ function openSaveSearchModal(){
       <div class="modal-actions"><button class="ghost-btn" data-close>Close</button><button class="premium-btn" onclick="closeAllModals();goToTab('members');">Upgrade to Premium</button></div>`;
   } else {
     body.innerHTML = `
-      <div class="field"><label>Keyword</label><input id="fsKeyword" placeholder="e.g. pushchair, cot, size 2 shoes"></div>
-      <div class="field"><label>Category (optional)</label>
+      <div class="field"><label for="fsKeyword">Keyword</label><input id="fsKeyword" placeholder="e.g. pushchair, cot, size 2 shoes"></div>
+      <div class="field"><label for="fsCategory">Category (optional)</label>
         <select id="fsCategory"><option value="">Any category</option>
         <option>Pushchairs &amp; Travel</option><option>Clothing</option><option>Toys &amp; Games</option>
         <option>Nursery Furniture</option><option>Feeding</option><option>Books</option><option>Other</option></select>
@@ -1826,7 +1830,7 @@ function renderFreePlacesStrip(){
   box.innerHTML = `<h3>🆓 Free things to do near you</h3>
     <p>${home ? `Places within 10 miles of ${escapeHtml(state.homeTown)} with no entry charge.` : "Places with no entry charge. Set your area to see the nearest first."} Parking may still cost.</p>
     ${shown.length ? `<div class="grid">${shown.map(({p,d})=>`<div class="pin-card wk-card">
-      <span class="badge free-badge">Free</span> <span class="badge" style="background:${catInfo[p.cat].color}22;color:${catInfo[p.cat].color};">${catInfo[p.cat].label}</span>
+      <span class="badge free-badge">Free</span> <span class="badge" style="background:${catInfo[p.cat].color}22;color:${catInfo[p.cat].text};">${catInfo[p.cat].label}</span>
       <h3>${escapeHtml(p.name)}</h3>
       <p class="where">📍 ${escapeHtml(p.address)}</p>
       ${freePlaces[p.name]?`<p class="free-note">${escapeHtml(freePlaces[p.name])}</p>`:""}
@@ -1974,7 +1978,7 @@ function plotMarkers(){
   markers = [];
   const visible = places.filter(inActiveCat);
   visible.forEach(p=>{
-    const mk = L.marker([p.lat,p.lng], {icon: goldDivIcon(catInfo[p.cat].color)}).addTo(map);
+    const mk = L.marker([p.lat,p.lng], {icon: goldDivIcon(catInfo[p.cat].color), title: p.name, alt: p.name}).addTo(map);
     const deal = PREMIUM_ENABLED && dealPlaces[p.name];
     mk.bindPopup(`<strong>${escapeHtml(p.name)}</strong><br><span style="color:#8A8271;">${escapeHtml(p.town)} · ${catInfo[p.cat].label}</span><br><span style="font-size:12px;">${escapeHtml(p.address)}</span><br>${isFreePlace(p)?`<span style="color:#3F6B2F;font-size:12px;font-weight:700;">Free entry${freePlaces[p.name]?" · "+escapeHtml(freePlaces[p.name]):""}</span><br>`:""}<a href="${directionsUrl(p)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;">Directions</a>${bookPlaces[p.name]?` · <a href="${escapeHtml(bookPlaces[p.name].url)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;">${bookPlaces[p.name].need?"Booking needed: book now":"Book tickets"}</a>`:""}${deal?`<br><span style="color:#7A5B22;font-size:12px;">★ ${escapeHtml(deal)}</span>`:""}`);
     mk._place = p;
@@ -2013,8 +2017,8 @@ function renderPlaceList(){
     return `<div class="place-item" style="position:relative;">
       <button class="save-btn ${saved?'on':''}" style="top:10px;right:10px;width:28px;height:28px;" onclick="event.stopPropagation();toggleSave('place','${ref.replace(/'/g,"\\'")}')" title="Save for later">${saved?ICON_HEART_FILL:ICON_HEART_OUTLINE}</button>
       <div onclick="flyToPlace('${p.name.replace(/'/g,"\\'")}','${p.town.replace(/'/g,"\\'")}')" style="cursor:pointer;padding-right:30px;">
-        <h4>${escapeHtml(p.name)} ${freeBadge(p)} ${deal?'<span class="badge deal">★ deal</span>':''}</h4>
-        <div class="town">${escapeHtml(p.town)} · <span class="badge" style="background:${catInfo[p.cat].color}22;color:${catInfo[p.cat].color};">${catInfo[p.cat].label}</span></div>
+        <h3>${escapeHtml(p.name)} ${freeBadge(p)} ${deal?'<span class="badge deal">★ deal</span>':''}</h3>
+        <div class="town">${escapeHtml(p.town)} · <span class="badge" style="background:${catInfo[p.cat].color}22;color:${catInfo[p.cat].text};">${catInfo[p.cat].label}</span></div>
         <div class="addr">${escapeHtml(p.address)}</div>
         ${isFreePlace(p) && freePlaces[p.name] ? `<div class="free-note">${escapeHtml(freePlaces[p.name])}</div>` : ""}
       </div>
