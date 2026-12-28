@@ -16,14 +16,15 @@
 //
 // Sources (each is used only when its key is set as a function secret):
 //   SERPAPI_KEY       Google's own "Events" search results, via SerpApi.
-//                     One search per town per week (50 towns → about 215 a month).
+//                     One search per town per week, plus a second one for the
+//                     towns in EXTRA_SEARCH_TOWNS (54 a week, about 235 a month).
 //   TICKETMASTER_KEY  Ticketmaster Discovery API (free key, family events only).
 // Provided by Supabase automatically:
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  addDays, categorise, eventKey, findPostcode, haversineMiles, isAdultsOnly,
+  addDays, categorise, eventKey, findPostcode, haversineMiles, isAdultsOnly, isForFamilies,
   mondayOf, overlapsWeek, parseGoogleWhen,
 } from "./parse.ts";
 
@@ -56,7 +57,6 @@ type Row = {
   category: string; week_start: string;
 };
 
-
 const clip = (s: unknown, n: number) => (typeof s === "string" ? s.trim().slice(0, n) : null) || null;
 
 // ---------- Google Events via SerpApi ----------
@@ -65,9 +65,19 @@ const clip = (s: unknown, n: number) => (typeof s === "string" ? s.trim().slice(
 const DEFAULT_QUERY = "family events in {town}, UK";
 const DEFAULT_CHIPS = "date:week";
 
+// Google lists few family events for these towns, so they get a second,
+// general search ("events in <town>") and only the family listings from it
+// are kept. Each adds one search a week.
+const EXTRA_SEARCH_TOWNS: Record<string, string> = {
+  "Crawley": "events in Crawley, West Sussex",
+  "Haywards Heath": "events in Haywards Heath, West Sussex",
+  "Burgess Hill": "events in Burgess Hill, West Sussex",
+  "East Grinstead": "events in East Grinstead, West Sussex",
+};
+
 // `log` collects what each search returned before filtering; dry runs send
 // it back so a run that finds little can be explained.
-async function fromGoogle(town: string, weekStart: string, key: string, log: unknown[], query = DEFAULT_QUERY, chips = DEFAULT_CHIPS): Promise<Row[]> {
+async function fromGoogle(town: string, weekStart: string, key: string, log: unknown[], query = DEFAULT_QUERY, chips = DEFAULT_CHIPS, familiesOnly = false): Promise<Row[]> {
   const params = new URLSearchParams({
     engine: "google_events",
     q: query.replaceAll("{town}", town),
@@ -78,7 +88,7 @@ async function fromGoogle(town: string, weekStart: string, key: string, log: unk
   if (!res.ok) throw new Error(`SerpApi ${town}: HTTP ${res.status}`);
   const json = await res.json();
   log.push({
-    town, found: (json.events_results || []).length, note: json.error || null,
+    town, query: params.get("q"), found: (json.events_results || []).length, note: json.error || null,
     dates: (json.events_results || []).slice(0, 5).map((e: { date?: unknown }) => e.date),
   });
   const rows: Row[] = [];
@@ -89,6 +99,7 @@ async function fromGoogle(town: string, weekStart: string, key: string, log: unk
     const venue = clip(ev.venue?.name, 160) || (Array.isArray(ev.address) ? clip(ev.address[0], 160) : null);
     const title = clip(ev.title, 200);
     if (!title || isAdultsOnly(title, ev.description)) continue;
+    if (familiesOnly && !isForFamilies(title, ev.description, venue)) continue;
     rows.push({
       source: "google_events",
       external_key: eventKey("g", title, when.start, venue),
@@ -180,7 +191,11 @@ async function pool<T, R>(items: T[], size: number, fn: (t: T) => Promise<R>): P
 
 Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: allowed } = await sb.rpc("weekly_events_secret_ok", { candidate: req.headers.get("x-cron-secret") || "" });
+  const candidate = req.headers.get("x-cron-secret") || "";
+  // The check is retried once: on 28 Dec one of several calls at the same
+  // moment was refused although it sent the right secret.
+  let { data: allowed } = await sb.rpc("weekly_events_secret_ok", { candidate });
+  if (allowed !== true) ({ data: allowed } = await sb.rpc("weekly_events_secret_ok", { candidate }));
   if (allowed !== true) return new Response("Not allowed", { status: 401 });
   const body = await req.json().catch(() => ({}));
   const dryRun = !!body.dry_run;
@@ -204,6 +219,10 @@ Deno.serve(async (req) => {
   const batches = await pool(towns, 8, async (town) => {
     const rows: Row[] = [];
     if (serpKey) { try { rows.push(...await fromGoogle(town, weekStart, serpKey, searchLog, query, chips)); } catch (e) { errors.push(String(e)); } }
+    if (serpKey && EXTRA_SEARCH_TOWNS[town] && !body.query) {
+      try { rows.push(...await fromGoogle(town, weekStart, serpKey, searchLog, EXTRA_SEARCH_TOWNS[town], DEFAULT_CHIPS, true)); }
+      catch (e) { errors.push(String(e)); }
+    }
     if (tmKey) { try { rows.push(...await fromTicketmaster(town, TOWNS[town], weekStart, tmKey)); } catch (e) { errors.push(String(e)); } }
     return rows;
   });
