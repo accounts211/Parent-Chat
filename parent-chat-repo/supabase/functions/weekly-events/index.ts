@@ -19,13 +19,17 @@
 //                     One search per town per week, plus a second one for the
 //                     towns in EXTRA_SEARCH_TOWNS (54 a week, about 235 a month).
 //   TICKETMASTER_KEY  Ticketmaster Discovery API (free key, family events only).
+// Always used (no key needed):
+//   VENUES            The what's-on pages of venues and listings sites around
+//                     Crawley and Mid Sussex, read for their schema.org event
+//                     data or iCal feed. A dry run lists what each page gave.
 // Provided by Supabase automatically:
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   addDays, categorise, eventKey, findPostcode, haversineMiles, isAdultsOnly, isForFamilies,
-  mondayOf, overlapsWeek, parseGoogleWhen,
+  mondayOf, overlapsWeek, parseGoogleWhen, eventsFromHtml, eventsFromIcs,
 } from "./parse.ts";
 
 // Keep in step with townCoords in index.html.
@@ -153,6 +157,73 @@ async function fromTicketmaster(town: string, [lat, lng]: [number, number], week
   return rows;
 }
 
+// ---------- Venue and listings pages ----------
+// Google lists few family events around Crawley and Mid Sussex, so the
+// what's-on pages there are read directly. `town` is the town an event is
+// filed under; `at` places events that carry no map position of their own;
+// `familiesOnly` keeps only listings that read as being for children or
+// families (for theatres and general listings).
+type Venue = { name: string; url: string; town: string; at?: [number, number]; familiesOnly?: boolean };
+const eb = (slug: string, town: string): Venue[] => [
+  { name: `Eventbrite kids, ${town}`, url: `https://www.eventbrite.co.uk/d/united-kingdom--${slug}/kids--events--this-week/`, town },
+  { name: `Eventbrite family, ${town}`, url: `https://www.eventbrite.co.uk/d/united-kingdom--${slug}/family-and-education--events--this-week/`, town, familiesOnly: true },
+];
+const VENUES: Venue[] = [
+  ...eb("crawley", "Crawley"), ...eb("haywards-heath", "Haywards Heath"),
+  ...eb("burgess-hill", "Burgess Hill"), ...eb("east-grinstead", "East Grinstead"),
+  { name: "West Sussex Libraries", url: "https://arena.westsussex.gov.uk/events", town: "Crawley" },
+  { name: "The Hawth", url: "https://parkwoodtheatres.co.uk/the-hawth/whats-on", town: "Crawley", at: [51.1050, -0.1737], familiesOnly: true },
+  { name: "Tilgate Park", url: "https://www.tilgatepark.com/events", town: "Crawley", at: [51.0937, -0.1748] },
+  { name: "Wakehurst", url: "https://www.kew.org/wakehurst/whats-on", town: "Ardingly", at: [51.0677, -0.0874] },
+  { name: "Nymans", url: "https://www.nationaltrust.org.uk/visit/sussex/nymans/events", town: "Handcross", at: [51.0498, -0.2050] },
+  { name: "Borde Hill", url: "https://bordehill.co.uk/events/", town: "Haywards Heath", at: [51.0207, -0.1181] },
+  { name: "Bluebell Railway", url: "https://www.bluebell-railway.com/events", town: "East Grinstead", at: [51.0179, -0.0034] },
+  { name: "Chequer Mead", url: "https://www.chequermead.org.uk/whats-on/", town: "East Grinstead", at: [51.1236, -0.0103], familiesOnly: true },
+];
+
+async function fromVenue(v: Venue, weekStart: string, log: unknown[]): Promise<Row[]> {
+  let status = 0, bytes = 0, blocks = 0, found = 0, inWeek = 0;
+  const rows: Row[] = [];
+  try {
+    const res = await fetch(v.url, {
+      headers: { "user-agent": "Mozilla/5.0 (compatible; ParentChatEvents/1.0; +https://parent-chat.co.uk)", accept: "text/html,text/calendar;q=0.9,*/*;q=0.8" },
+      signal: AbortSignal.timeout(20000),
+    });
+    status = res.status;
+    const text = res.ok ? await res.text() : "";
+    bytes = text.length;
+    let events;
+    if (/^\s*BEGIN:VCALENDAR/.test(text)) events = eventsFromIcs(text);
+    else ({ blocks, events } = eventsFromHtml(text));
+    found = events.length;
+    for (const ev of events) {
+      if (!overlapsWeek(ev.start, ev.end, weekStart)) continue;
+      inWeek++;
+      if (isAdultsOnly(ev.title, ev.description)) continue;
+      if (v.familiesOnly && !isForFamilies(ev.title, ev.description)) continue;
+      const venue = clip(ev.venue, 160) || (v.at ? v.name : null);
+      const lat = ev.lat ?? (v.at && !findPostcode(ev.address) ? v.at[0] : null);
+      const lng = ev.lng ?? (v.at && !findPostcode(ev.address) ? v.at[1] : null);
+      rows.push({
+        source: "venue",
+        external_key: eventKey("v", ev.title, ev.start, venue),
+        title: clip(ev.title, 200)!, description: clip(ev.description, 600),
+        start_date: ev.start, end_date: ev.end, time_label: clip(ev.time, 80),
+        venue, address: clip(ev.address, 300), town: v.town,
+        lat, lng,
+        url: clip(ev.url, 600) || v.url, image_url: clip(ev.image, 600),
+        category: categorise(ev.title, ev.description, venue),
+        week_start: weekStart,
+      });
+    }
+  } catch (e) {
+    log.push({ venue: v.name, error: String(e).slice(0, 200) });
+    return rows;
+  }
+  log.push({ venue: v.name, status, bytes, blocks, found, inWeek, kept: rows.length });
+  return rows;
+}
+
 // ---------- Where is it? ----------
 // Postcodes in the address are looked up on postcodes.io (free, no key).
 // Anything without one is placed at the centre of the town that found it.
@@ -205,15 +276,14 @@ Deno.serve(async (req) => {
   const query = dryRun && typeof body.query === "string" && body.query.includes("{town}") ? body.query : DEFAULT_QUERY;
   const chips = dryRun && typeof body.chips === "string" ? body.chips : DEFAULT_CHIPS;
 
-  const serpKey = Deno.env.get("SERPAPI_KEY");
-  const tmKey = Deno.env.get("TICKETMASTER_KEY");
-  if (!serpKey && !tmKey) return Response.json({ error: "Set SERPAPI_KEY and/or TICKETMASTER_KEY" }, { status: 500 });
+  const serpKey = body.venues_only ? undefined : Deno.env.get("SERPAPI_KEY");
+  const tmKey = body.venues_only ? undefined : Deno.env.get("TICKETMASTER_KEY");
 
   // A run of all 50 towns takes longer than an Edge Function may run, so the
   // Monday job calls this in parts: {"part":1,"parts":3} does every third town.
   const parts = Number.isInteger(body.parts) && body.parts > 1 ? body.parts : 1;
   const part = Number.isInteger(body.part) && body.part >= 1 && body.part <= parts ? body.part : 1;
-  const towns = onlyTowns || Object.keys(TOWNS).filter((_, i) => i % parts === part - 1);
+  const towns = body.venues_only ? [] : onlyTowns || Object.keys(TOWNS).filter((_, i) => i % parts === part - 1);
   const errors: string[] = [];
   const searchLog: unknown[] = [];
   const batches = await pool(towns, 8, async (town) => {
@@ -226,6 +296,14 @@ Deno.serve(async (req) => {
     if (tmKey) { try { rows.push(...await fromTicketmaster(town, TOWNS[town], weekStart, tmKey)); } catch (e) { errors.push(String(e)); } }
     return rows;
   });
+  // Venue pages are read in part 1 of the Monday job (or when a run names
+  // one of their towns, or asks for "venues_only").
+  const venueLog: unknown[] = [];
+  const wantVenues = body.venues_only || (onlyTowns ? onlyTowns.some((t) => VENUES.some((v) => v.town === t)) : part === 1);
+  if (wantVenues) {
+    const list = onlyTowns && !body.venues_only ? VENUES.filter((v) => onlyTowns.includes(v.town)) : VENUES;
+    batches.push(...await pool(list, 6, (v) => fromVenue(v, weekStart, venueLog)));
+  }
 
   // The same event turns up in the searches of neighbouring towns: keep the
   // copy found by the town nearest to it.
@@ -239,7 +317,7 @@ Deno.serve(async (req) => {
   }
   const rows = [...byKey.values()];
 
-  if (dryRun) return Response.json({ week_start: weekStart, count: rows.length, errors, searches: searchLog, rows });
+  if (dryRun) return Response.json({ week_start: weekStart, count: rows.length, errors, searches: searchLog, venues: venueLog, rows });
 
   for (let i = 0; i < rows.length; i += 500) {
     const { error } = await sb.from("local_events").upsert(rows.slice(i, i + 500), { onConflict: "external_key" });
@@ -248,5 +326,5 @@ Deno.serve(async (req) => {
   // Clear out listings that finished more than a week ago.
   await sb.from("local_events").delete().lt("end_date", addDays(weekStart, -7));
 
-  return Response.json({ week_start: weekStart, saved: rows.length, errors });
+  return Response.json({ week_start: weekStart, saved: rows.length, errors, venues: venueLog });
 });
