@@ -1,4 +1,4 @@
-const CACHE = "parent-chat-v3";
+const CACHE = "parent-chat-v4";
 const SHELL = ["./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -26,6 +26,8 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+  // Leave form posts (the contact form) to the network; only GETs can be cached.
+  if (e.request.method !== "GET") return;
   // Pages: always try the network first so visitors get the latest version,
   // falling back to the saved copy only when offline.
   if (e.request.mode === "navigate") {

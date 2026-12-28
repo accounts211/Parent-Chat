@@ -267,6 +267,11 @@
   .report-link:hover{color:#8C4A2F;}
   .safety-note{background:var(--sage-pale);color:var(--sage-deep);border-radius:12px;padding:10px 14px;font-size:12.5px;margin-bottom:18px;}
   .footer-links{display:flex;justify-content:center;gap:16px;margin-top:6px;}
+  .contact-card{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 20px;margin-top:22px;box-shadow:var(--shadow);}
+  .contact-card h3{font-size:16px;font-weight:500;margin:0 0 4px;}
+  .contact-card p{margin:0;font-size:13px;color:var(--charcoal-soft);max-width:46ch;}
+  .modal-lede{font-size:13px;color:var(--charcoal-soft);margin:-8px 0 16px;}
+  .hp-field{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;}
   .footer-links button{background:none;border:none;color:var(--muted);font-size:11.5px;text-decoration:underline;}
   .founding-note{font-size:11px;color:#7A5B22;background:var(--ochre-pale);display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;margin-bottom:8px;}
   .saved-list{display:flex;flex-direction:column;gap:8px;margin:10px 0;}
@@ -488,6 +493,10 @@
       <div><h2>Members</h2><p>Join Parent Chat<span class="premium-only">, and go Premium for extra perks</span>.</p></div>
     </div>
     <div id="membersContent"></div>
+    <div class="contact-card">
+      <div><h3>Got a question?</h3><p>Ask us anything about Parent Chat, from events and the marketplace to your account. We'll reply by email.</p></div>
+      <button class="ghost-btn" id="openContactMembers">Contact us</button>
+    </div>
   </section>
   </main>
 
@@ -495,6 +504,7 @@
     Parent Chat &mdash; made for parents in the Sussex &amp; Surrey area. Map data &copy; OpenStreetMap contributors.
     <div class="footer-links">
       <button id="openGuidelines">Community guidelines</button>
+      <button id="openContact">Contact us</button>
     </div>
   </footer>
 </div>
@@ -653,6 +663,36 @@
       <li><span class="ic">·</span> Use the Report button on anything that breaks these — we look at every report.</li>
     </ul>
     <div class="modal-actions"><button class="primary-btn" data-close>Got it</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlayContact">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlayContactTitle">
+    <button class="close-x" data-close aria-label="Close">&times;</button>
+    <h3 id="overlayContactTitle">Contact us</h3>
+    <p class="modal-lede">Got a question, an idea, or spotted something wrong? Send us a message and we'll reply to the email you give.</p>
+    <!-- Netlify Forms picks this form up when the site deploys; each message is emailed to accounts@parent-chat.co.uk (set under Forms > notifications in Netlify). -->
+    <form name="contact" id="contactForm" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+      <input type="hidden" name="subject" value="Parent Chat question (%{submissionId})">
+      <input type="hidden" name="signed-in-as" value="">
+      <p class="hp-field" aria-hidden="true"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+      <div class="field"><label for="ctName">Your name</label><input id="ctName" name="name" autocomplete="name" required placeholder="e.g. Sarah"></div>
+      <div class="field"><label for="ctEmail">Your email</label><input id="ctEmail" name="email" type="email" autocomplete="email" required placeholder="So we can reply"></div>
+      <div class="field"><label for="ctTopic">What's it about?</label>
+        <select id="ctTopic" name="topic">
+          <option>General question</option>
+          <option>Events or things to do</option>
+          <option>Marketplace</option>
+          <option>Forum</option>
+          <option>My account or signing in</option>
+          <option>An idea for the site</option>
+          <option>Something isn't working</option>
+        </select>
+      </div>
+      <div class="field"><label for="ctMessage">Your message</label><textarea id="ctMessage" name="message" required rows="5" placeholder="Tell us what you need..."></textarea></div>
+      <div id="ctMsg"></div>
+      <div class="modal-actions"><button type="button" class="ghost-btn" data-close>Cancel</button><button type="submit" class="primary-btn" id="submitContact">Send message</button></div>
+    </form>
   </div>
 </div>
 
@@ -1370,6 +1410,9 @@ function wireModals(){
   document.getElementById("setAreaBtn").addEventListener("click", ()=>openModal("overlayArea"));
   document.getElementById("locateBtnModal").addEventListener("click", ()=>useMyLocation("areaSelectModal", "locateMsgModal", false));
   document.getElementById("openGuidelines").addEventListener("click", ()=>openModal("overlayGuidelines"));
+  document.getElementById("openContact").addEventListener("click", openContact);
+  document.getElementById("openContactMembers").addEventListener("click", openContact);
+  document.getElementById("contactForm").addEventListener("submit", submitContact);
   document.getElementById("submitReport").addEventListener("click", submitReport);
 
   document.getElementById("openEventForm").addEventListener("click", ()=>{
@@ -1576,6 +1619,48 @@ function openReportModal(targetType, targetId){
   pendingReport = {targetType, targetId};
   document.getElementById("repMsg").innerHTML = "";
   openModal("overlayReport");
+}
+// ---------- Contact form (Netlify Forms -> email to accounts@parent-chat.co.uk) ----------
+function openContact(){
+  const f = document.getElementById("contactForm").elements;
+  document.getElementById("ctMsg").innerHTML = "";
+  const btn = document.getElementById("submitContact");
+  btn.disabled = false; btn.textContent = "Send message";
+  // Save signed-in parents some typing.
+  if(state.email && !f.email.value) f.email.value = state.email;
+  if(state.profile && state.profile.name && !f.name.value) f.name.value = state.profile.name;
+  openModal("overlayContact");
+  setTimeout(()=>(f.name.value ? (f.email.value ? f.message : f.email) : f.name).focus(), 50);
+}
+async function submitContact(e){
+  e.preventDefault();
+  const form = e.target, f = form.elements;
+  const msg = document.getElementById("ctMsg");
+  const show = (kind, text)=>{ msg.innerHTML = `<div class="msg-line ${kind}" role="${kind==="ok"?"status":"alert"}">${text}</div>`; };
+  const name = f.name.value.trim(), email = f.email.value.trim(), message = f.message.value.trim();
+  if(!name){ show("err", "Please add your name."); f.name.focus(); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ show("err", "Please add an email address so we can reply."); f.email.focus(); return; }
+  if(message.length < 5){ show("err", "Please write your message."); f.message.focus(); return; }
+  const btn = document.getElementById("submitContact");
+  btn.disabled = true; btn.textContent = "Sending…";
+  f["signed-in-as"].value = state.email || "";
+  const data = new FormData(form);
+  data.set("form-name", "contact");
+  try{
+    const res = await fetch("/", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(data).toString(),
+    });
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    f.message.value = "";
+    show("ok", "Thanks — your message is on its way. We'll reply to " + escapeHtml(email) + ".");
+    btn.textContent = "Sent";
+  }catch(err){
+    console.error(err);
+    show("err", "Couldn't send that — please try again, or email <a href=\"mailto:accounts@parent-chat.co.uk\">accounts@parent-chat.co.uk</a>.");
+    btn.disabled = false; btn.textContent = "Send message";
+  }
 }
 async function submitReport(){
   const m = currentMember();
