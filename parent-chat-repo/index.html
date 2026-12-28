@@ -2269,45 +2269,65 @@ function renderMembersPanel(){
 }
 
 function renderAdminCard(){
-  const report = state.adminReport || {members:[], threads:[], listings:[], reports:[]};
-  const list = report.members || [];
-  const threads = report.threads || [];
-  const listings = report.listings || [];
-  const reports = report.reports || [];
-  const total = list.length;
-  const premium = list.filter(x=>x.premium).length;
-  const pct = total ? Math.round((premium/total)*100) : 0;
-  const recent = list.slice().sort((a,b)=>new Date(b.joined)-new Date(a.joined)).slice(0,5);
+  const r = state.adminReport || {};
+  const members = r.members || [];
+  const events = r.events || [];
+  const threads = r.threads || [];
+  const listings = r.listings || [];
+  const reports = r.reports || [];
+  // Older reports had no summary block, so fall back to counting the lists.
+  const s = r.summary || {members:members.length, events:events.length, listings:listings.length, threads:threads.length, replies:0, reports:reports.length};
+  const fmtDay = d => d ? new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) : "";
+  const fmtWhen = d => d ? new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "";
+  const tile = (n, label, sub) => `<div style="background:var(--cream);border-radius:12px;padding:12px;">
+      <div style="font-size:22px;font-family:'Fraunces',serif;">${Number(n||0)}</div>
+      <div style="font-size:11.5px;color:var(--muted);">${label}</div>
+      ${sub ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${sub}</div>` : ""}
+    </div>`;
+  const section = (title, count, rows, empty, open) => `<details style="margin-top:12px;"${open?" open":""}>
+      <summary style="cursor:pointer;font-size:12.5px;font-weight:700;">${title} (${Number(count||0)})</summary>
+      <ul class="perklist">${rows || `<li>${empty}</li>`}</ul>
+    </details>`;
+  const weeks = r.signups_by_week || [];
+  const maxWeek = Math.max(1, ...weeks.map(w=>w.count));
+  const weekBars = weeks.length ? `<div style="font-size:12px;font-weight:700;margin:4px 0 6px;">Sign-ups by week</div>
+      <div role="img" aria-label="Sign-ups per week for the last 12 weeks: ${weeks.map(w=>fmtDay(w.week)+" "+w.count).join(", ")}" style="display:flex;align-items:flex-end;gap:4px;height:56px;margin-bottom:6px;">
+        ${weeks.map(w=>`<div title="Week of ${fmtDay(w.week)}: ${w.count}" style="flex:1;max-width:28px;background:var(--sage,#7A9A7E);border-radius:4px 4px 0 0;height:${Math.max(6,Math.round(w.count/maxWeek*56))}px;"></div>`).join("")}
+      </div>` : "";
+  const memberRows = members.map(m=>{
+    const posts = [m.events?`${m.events} event${m.events>1?"s":""}`:"", m.listings?`${m.listings} listing${m.listings>1?"s":""}`:"", m.forum?`${m.forum} forum post${m.forum>1?"s":""}`:""].filter(Boolean).join(" · ") || "Not posted yet";
+    return `<li style="display:block;"><strong>${escapeHtml(m.name||"")}</strong> — ${escapeHtml(m.email||"")}<br><span style="font-size:11px;color:var(--muted);">${escapeHtml(m.town||"")} · joined ${fmtDay(m.joined)} · ${posts}</span></li>`;
+  }).join("");
+  const eventRows = events.map(e=>`<li style="display:block;"><strong>${escapeHtml(e.title||"")}</strong> — ${escapeHtml(e.author||"")} · ${escapeHtml(e.town||"")}<br><span style="font-size:11px;color:var(--muted);">${e.event_date?"On "+fmtDay(e.event_date)+" · ":""}posted ${fmtWhen(e.created_at)}</span></li>`).join("");
+  const listingRows = listings.map(l=>`<li style="display:block;"><strong>${escapeHtml(l.title||"")}</strong> — £${Number(l.price||0).toFixed(2)} · ${escapeHtml(l.author||"")} · ${escapeHtml(l.town||"")}${l.sold?' · <strong>Sold</strong>':""}<br><span style="font-size:11px;color:var(--muted);">posted ${fmtWhen(l.created_at)}</span></li>`).join("");
+  const threadRows = threads.map(t=>`<li style="display:block;"><strong>${escapeHtml(t.title||"")}</strong> — ${escapeHtml(t.author||"")} · ${escapeHtml(t.town||"")}<br><span style="font-size:11px;color:var(--muted);">${t.replies!=null?`${t.replies} repl${t.replies==1?"y":"ies"} · `:""}posted ${fmtWhen(t.created_at)}</span></li>`).join("");
+  const reportRows = reports.map(x=>`<li style="display:block;"><strong>${escapeHtml(x.target_type||"")} — ${escapeHtml(x.reason||"")}</strong><br><span style="font-size:11px;color:var(--muted);">${escapeHtml(x.details||"No further detail")} · ${fmtWhen(x.created_at)}</span></li>`).join("");
   return `
     <div class="dashcard">
-      <h3>Admin — members &amp; history</h3>
+      <h3>Admin — who's joining and posting</h3>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
-        <div style="background:var(--cream);border-radius:12px;padding:12px;">
-          <div style="font-size:22px;font-family:'Fraunces',serif;">${total}</div>
-          <div style="font-size:11.5px;color:var(--muted);">Total members</div>
-        </div>
-        <div style="background:var(--ochre-pale);border-radius:12px;padding:12px;">
-          <div style="font-size:22px;font-family:'Fraunces',serif;color:#7A5B22;">${premium}</div>
-          <div style="font-size:11.5px;color:#7A5B22;">Premium (${pct}%)</div>
-        </div>
-        <div style="background:var(--cream);border-radius:12px;padding:12px;">
-          <div style="font-size:22px;font-family:'Fraunces',serif;">${threads.length}</div>
-          <div style="font-size:11.5px;color:var(--muted);">Forum posts</div>
-        </div>
-        <div style="background:var(--cream);border-radius:12px;padding:12px;">
-          <div style="font-size:22px;font-family:'Fraunces',serif;">${listings.length}</div>
-          <div style="font-size:11.5px;color:var(--muted);">Marketplace listings</div>
-        </div>
+        ${tile(s.members, "Members", s.members_7d!=null ? `${s.members_7d} new this week · ${s.members_30d} this month` : "")}
+        ${tile(s.active_posters, "Members who have posted", "")}
+        ${tile(s.events, "Events posted", s.events_7d!=null ? `${s.events_7d} this week · ${s.events_upcoming} upcoming` : "")}
+        ${tile(s.listings, "Marketplace listings", s.listings_7d!=null ? `${s.listings_7d} this week · ${s.listings_sold} sold` : "")}
+        ${tile(s.threads, "Forum posts", s.replies!=null ? `${s.replies} replies` : "")}
+        ${tile(s.reports, "Reports", "")}
       </div>
-      <div style="font-size:12px;font-weight:700;color:var(--charcoal);margin-bottom:6px;">Members</div>
-      <ul class="perklist">
-        ${recent.map(r=>`<li style="display:block;"><span class="ic">·</span> <strong>${escapeHtml(r.name)}</strong> — ${escapeHtml(r.email)}<br><span style="color:var(--muted);margin-left:18px;">${escapeHtml(r.town)} · ${new Date(r.joined).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</span></li>`).join("")}
-      </ul>
-      <details style="margin-top:12px;"><summary style="cursor:pointer;font-size:12px;font-weight:700;">Forum history</summary><ul class="perklist">${threads.map(t=>`<li style="display:block;"><strong>${escapeHtml(t.title)}</strong> — ${escapeHtml(t.author)} · ${escapeHtml(t.town)}<br><span style="font-size:11px;color:var(--muted);">${new Date(t.created_at).toLocaleString("en-GB")}</span></li>`).join("") || '<li>No forum posts yet.</li>'}</ul></details>
-      <details style="margin-top:12px;"><summary style="cursor:pointer;font-size:12px;font-weight:700;">Marketplace history</summary><ul class="perklist">${listings.map(l=>`<li style="display:block;"><strong>${escapeHtml(l.title)}</strong> — £${Number(l.price||0).toFixed(2)} · ${escapeHtml(l.author)} · ${escapeHtml(l.town)}<br><span style="font-size:11px;color:var(--muted);">${new Date(l.created_at).toLocaleString("en-GB")}</span></li>`).join("") || '<li>No marketplace listings yet.</li>'}</ul></details>
-      <details style="margin-top:12px;"><summary style="cursor:pointer;font-size:12px;font-weight:700;">Reports (${reports.length})</summary><ul class="perklist">${reports.map(r=>`<li style="display:block;"><strong>${escapeHtml(r.target_type)} — ${escapeHtml(r.reason)}</strong><br><span style="font-size:11px;color:var(--muted);">${escapeHtml(r.details||"No further detail")} · ${new Date(r.created_at).toLocaleString("en-GB")}</span></li>`).join("") || '<li>No reports yet.</li>'}</ul></details>
-      <p style="font-size:11px;color:var(--muted);">Admin data is protected by Supabase and visible only to allowlisted, confirmed admin accounts.</p>
+      ${weekBars}
+      ${section("Members", s.members, memberRows, "No members yet.", true)}
+      ${section("Events", s.events, eventRows, "No events posted yet.")}
+      ${section("Marketplace", s.listings, listingRows, "No listings yet.")}
+      ${section("Forum", s.threads, threadRows, "No forum posts yet.")}
+      ${section("Reports", s.reports, reportRows, "No reports yet.")}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;">
+        <span style="font-size:11px;color:var(--muted);">Only visible to admin accounts.${r.generated_at?" Updated "+fmtWhen(r.generated_at)+".":""}</span>
+        <button class="ghost-btn" onclick="refreshAdminReport()" style="font-size:12px;">Refresh</button>
+      </div>
     </div>`;
+}
+async function refreshAdminReport(){
+  await loadAdminReport();
+  renderMembersPanel();
 }
 
 // ---------- Auth: sign in with a one-time code sent by email ----------
