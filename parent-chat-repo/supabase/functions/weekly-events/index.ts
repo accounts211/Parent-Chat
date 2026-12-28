@@ -20,9 +20,9 @@
 //                     towns in EXTRA_SEARCH_TOWNS (54 a week, about 235 a month).
 //   TICKETMASTER_KEY  Ticketmaster Discovery API (free key, family events only).
 // Always used (no key needed):
-//   VENUES            The what's-on pages of venues and listings sites around
-//                     Crawley and Mid Sussex, read for their schema.org event
-//                     data or iCal feed. A dry run lists what each page gave.
+//   VENUES            Eventbrite's kids and family listings for Crawley and
+//                     Mid Sussex, read for their schema.org event data (an
+//                     iCal feed also works). A dry run lists what each gave.
 // Provided by Supabase automatically:
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 
@@ -164,22 +164,22 @@ async function fromTicketmaster(town: string, [lat, lng]: [number, number], week
 // `familiesOnly` keeps only listings that read as being for children or
 // families (for theatres and general listings).
 type Venue = { name: string; url: string; town: string; at?: [number, number]; familiesOnly?: boolean };
+// Eventbrite's own "kids" and "family" listings mix in nights out and events
+// across the South East, so only family listings within 10 miles are kept.
+// Also tried on 28 Dec 2026 and left out, because their pages carry no
+// readable event data or refuse the request: West Sussex libraries, The Hawth,
+// Tilgate Park, Wakehurst, Nymans, Borde Hill, the Bluebell Railway and
+// Chequer Mead.
 const eb = (slug: string, town: string): Venue[] => [
-  { name: `Eventbrite kids, ${town}`, url: `https://www.eventbrite.co.uk/d/united-kingdom--${slug}/kids--events--this-week/`, town },
+  { name: `Eventbrite kids, ${town}`, url: `https://www.eventbrite.co.uk/d/united-kingdom--${slug}/kids--events--this-week/`, town, familiesOnly: true },
+  { name: `Eventbrite kids p2, ${town}`, url: `https://www.eventbrite.co.uk/d/united-kingdom--${slug}/kids--events--this-week/?page=2`, town, familiesOnly: true },
   { name: `Eventbrite family, ${town}`, url: `https://www.eventbrite.co.uk/d/united-kingdom--${slug}/family-and-education--events--this-week/`, town, familiesOnly: true },
 ];
 const VENUES: Venue[] = [
   ...eb("crawley", "Crawley"), ...eb("haywards-heath", "Haywards Heath"),
   ...eb("burgess-hill", "Burgess Hill"), ...eb("east-grinstead", "East Grinstead"),
-  { name: "West Sussex Libraries", url: "https://arena.westsussex.gov.uk/events", town: "Crawley" },
-  { name: "The Hawth", url: "https://parkwoodtheatres.co.uk/the-hawth/whats-on", town: "Crawley", at: [51.1050, -0.1737], familiesOnly: true },
-  { name: "Tilgate Park", url: "https://www.tilgatepark.com/events", town: "Crawley", at: [51.0937, -0.1748] },
-  { name: "Wakehurst", url: "https://www.kew.org/wakehurst/whats-on", town: "Ardingly", at: [51.0677, -0.0874] },
-  { name: "Nymans", url: "https://www.nationaltrust.org.uk/visit/sussex/nymans/events", town: "Handcross", at: [51.0498, -0.2050] },
-  { name: "Borde Hill", url: "https://bordehill.co.uk/events/", town: "Haywards Heath", at: [51.0207, -0.1181] },
-  { name: "Bluebell Railway", url: "https://www.bluebell-railway.com/events", town: "East Grinstead", at: [51.0179, -0.0034] },
-  { name: "Chequer Mead", url: "https://www.chequermead.org.uk/whats-on/", town: "East Grinstead", at: [51.1236, -0.0103], familiesOnly: true },
 ];
+const VENUE_RADIUS_MILES = 10;
 
 async function fromVenue(v: Venue, weekStart: string, log: unknown[]): Promise<Row[]> {
   let status = 0, bytes = 0, blocks = 0, found = 0, inWeek = 0;
@@ -307,8 +307,10 @@ Deno.serve(async (req) => {
 
   // The same event turns up in the searches of neighbouring towns: keep the
   // copy found by the town nearest to it.
-  const all = batches.flat();
-  await placeRows(all);
+  const placed = batches.flat();
+  await placeRows(placed);
+  const all = placed.filter((r) => r.source !== "venue" ||
+    haversineMiles(r.lat!, r.lng!, TOWNS[r.town][0], TOWNS[r.town][1]) <= VENUE_RADIUS_MILES);
   const byKey = new Map<string, Row>();
   for (const r of all) {
     const prev = byKey.get(r.external_key);
