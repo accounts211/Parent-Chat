@@ -1640,12 +1640,16 @@ const SEARCH_TOPICS = [
   {key:"free", label:"🆓 Free", q:"free", words:["free","no cost","cheap","budget"], free:true},
   {key:"animals", label:"🐐 Animals", q:"animals", words:["animal","animals","farm","farms","petting","goat","goats","lamb","lambs","pony","ponies","zoo","zoos","wildlife","alpaca","alpacas","reptiles","penguins","aquarium","aquariums"],
     cats:["farm","zoo"], weekCats:[], terms:["zoo","animal","wildlife","aquarium","sea life","bird","alpaca","pony","lamb"]},
-  {key:"climbing", label:"🧗 Climbing", q:"climbing", words:["climb","climbing","clip n climb","clip and climb","bouldering","boulder","climbing wall"],
-    cats:[], related:["active"], weekCats:[], terms:["climb","boulder"]},
+  {key:"climbing", label:"🧗 Climbing", q:"climbing", words:["climb","climbing","clip n climb","clip and climb","bouldering","boulder","climbing wall","high ropes","zip wire","zipwire","go ape","treetop"],
+    cats:[], related:["active"], weekCats:[], terms:["climb","boulder","go ape"]},
+  {key:"bowling", label:"🎳 Bowling", q:"bowling", words:["bowling","ten pin","tenpin","bowl"],
+    cats:[], related:["active"], weekCats:[], terms:["bowl"]},
+  {key:"skating", label:"⛸️ Ice skating", q:"ice skating", words:["ice skating","skating","ice rink","skate","ice"],
+    cats:[], related:["active"], weekCats:[], terms:["ice","skat"]},
   {key:"softplay", label:"🤸 Soft play", q:"soft play", words:["soft play","softplay","play centre","play center","ball pit","indoor play","play cafe","play café"],
     cats:["softplay","cafe"], weekCats:[], terms:["soft play","play centre","play caf"]},
   {key:"trampoline", label:"🦘 Trampolines", q:"trampolines", words:["trampoline","trampolines","trampolining","bounce","bouncing","ninja"],
-    cats:["active"], weekCats:[], terms:["trampolin","flip out","jump","bounce","ninja"]},
+    cats:[], related:["active"], weekCats:[], terms:["trampolin","flip out","jump","bounce","ninja","sky high","oxygen"]},
   {key:"beach", label:"🏖️ Beach", q:"beach", words:["beach","beaches","seaside","sea","sand","sandy","coast","pier","rockpool","rockpooling","rock pooling"],
     cats:["beach"], weekCats:[], terms:["beach","seaside","pier","sands","rockpool","coast"]},
   {key:"walks", label:"🌳 Woods & walks", q:"woods and walks", words:["walk","walks","walking","woods","woodland","forest","nature","park","parks","outdoor","outdoors","playground","country park","scooting","bike ride","picnic"],
@@ -1666,7 +1670,7 @@ const SEARCH_TOPICS = [
     cats:[], weekCats:["shows"], terms:["panto","theatre","show","cinema","film","concert","music"]},
   {key:"swim", label:"🏊 Swimming", q:"swimming", words:["swim","swimming","pool","splash","water park","lido"],
     cats:[], weekCats:[], terms:["swim","pool","splash","lido","water park"]},
-  {key:"sport", label:"⚽ Sport", q:"sport", words:["sport","sports","football","tennis","gymnastics","dance","dancing","skate","skating","ice skating"],
+  {key:"sport", label:"⚽ Sport", q:"sport", words:["sport","sports","football","tennis","gymnastics","dance","dancing"],
     cats:[], related:["active"], weekCats:["sport"], terms:["football","sport","gymnast","dance","skat","tennis"]},
   {key:"cafe", label:"☕ Garden centres & cafés", q:"garden centres", words:["garden centre","garden centres","garden center","farm shop","cafe","café","coffee","lunch","pick your own","pyo"],
     cats:["gardencentre","cafe"], weekCats:[], terms:["garden centre","cafe","café","farm shop","pick your own"]},
@@ -1751,7 +1755,9 @@ function matchPlace(p, q){
   const text = searchNorm([p.name, p.town, p.address, catInfo[p.cat]?.label, freePlaces[p.name]].join(" "));
   if(q.words.length && hasWords(searchNorm(p.name+" "+p.town), q.words) && !(q.topics.some(t=>t.free) && !isFreePlace(p)))
     return {score:50, direct:true, dist: q.town ? haversineMiles(...townCoords[q.town], p.lat, p.lng) : placeDistFromHome(p)};
-  const about = searchNorm([p.name, catInfo[p.cat]?.label].join(" "));
+  // Kinds of place are matched by category; words like "climb" only by name,
+  // since one category can hold climbing walls, trampolines and bowling.
+  const about = searchNorm(p.name);
   let score = 0, direct = true;
   if(q.tokens.length){
     if(!hasWords(text, q.tokens)) return {score:0};
