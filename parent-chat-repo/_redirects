@@ -1,0 +1,17 @@
+# Netlify routing rules for the live site. Netlify reads this file and never serves it.
+# Keep it in this folder: it has to be part of every upload.
+
+# Setup notes, build config and backend source are for the repo only, not the website.
+/SETUP.md           /404.html  404!
+/MOBILE_README.md   /404.html  404!
+/TERMS.md           /terms     301!
+/PRIVACY.md         /privacy   301!
+/package.json       /404.html  404!
+/.env.example       /404.html  404!
+/.gitignore         /404.html  404!
+/backend/*          /404.html  404!
+/ios/*              /404.html  404!
+/supabase/*         /404.html  404!
+
+# Any other address that isn't a real file opens the app, as before.
+/*                  /index.html  200
