@@ -20,9 +20,10 @@
 //                     towns in EXTRA_SEARCH_TOWNS (54 a week, about 235 a month).
 //   TICKETMASTER_KEY  Ticketmaster Discovery API (free key, family events only).
 // Always used (no key needed):
-//   VENUES            Eventbrite's kids and family listings for Crawley and
-//                     Mid Sussex, read for their schema.org event data (an
-//                     iCal feed also works). A dry run lists what each gave.
+//   VENUES            Eventbrite's kids and family listings and allevents.in's
+//                     local listings for Crawley and Mid Sussex, read for
+//                     their schema.org event data (an iCal feed also works).
+//                     A dry run lists what each page gave, with a sample.
 // Provided by Supabase automatically:
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 
@@ -166,10 +167,12 @@ async function fromTicketmaster(town: string, [lat, lng]: [number, number], week
 type Venue = { name: string; url: string; town: string; at?: [number, number]; familiesOnly?: boolean };
 // Eventbrite's own "kids" and "family" listings mix in nights out and events
 // across the South East, so only family listings within 10 miles are kept.
-// Also tried on 28 Dec 2026 and left out, because their pages carry no
-// readable event data or refuse the request: West Sussex libraries, The Hawth,
-// Tilgate Park, Wakehurst, Nymans, Borde Hill, the Bluebell Railway and
-// Chequer Mead.
+// Also tried and left out, because their pages carry no readable event data,
+// refuse the request or list only nights out: West Sussex libraries, The
+// Hawth, Tilgate Park, Wakehurst, Nymans, Borde Hill, the Bluebell Railway,
+// Chequer Mead (28 Dec 2026); Skiddle, Ents24, Visit Brighton, Experience
+// West Sussex, Day Out With The Kids, Family Grapevine, Mid Sussex and
+// Crawley council events pages (1 Jan 2027).
 const eb = (slug: string, town: string): Venue[] => [
   { name: `Eventbrite kids, ${town}`, url: `https://www.eventbrite.co.uk/d/united-kingdom--${slug}/kids--events--this-week/`, town, familiesOnly: true },
   { name: `Eventbrite kids p2, ${town}`, url: `https://www.eventbrite.co.uk/d/united-kingdom--${slug}/kids--events--this-week/?page=2`, town, familiesOnly: true },
@@ -178,12 +181,21 @@ const eb = (slug: string, town: string): Venue[] => [
 const VENUES: Venue[] = [
   ...eb("crawley", "Crawley"), ...eb("haywards-heath", "Haywards Heath"),
   ...eb("burgess-hill", "Burgess Hill"), ...eb("east-grinstead", "East Grinstead"),
+  // allevents.in lists local groups and classes (toddler groups, stay and
+  // play, workshops) that the big ticket sites miss. Its pages for Hassocks,
+  // Hurstpierpoint, Lindfield, Cuckfield, Crawley, Horsham and Copthorne were
+  // empty or missing on 1 Jan 2027.
+  { name: "allevents Haywards Heath", url: "https://allevents.in/haywards-heath/all", town: "Haywards Heath", familiesOnly: true },
+  { name: "allevents Burgess Hill", url: "https://allevents.in/burgess-hill/all", town: "Burgess Hill", familiesOnly: true },
+  { name: "allevents East Grinstead", url: "https://allevents.in/east-grinstead/all", town: "East Grinstead", familiesOnly: true },
+  { name: "allevents Horley", url: "https://allevents.in/horley/all", town: "Horley", familiesOnly: true },
 ];
 const VENUE_RADIUS_MILES = 10;
 
 async function fromVenue(v: Venue, weekStart: string, log: unknown[]): Promise<Row[]> {
   let status = 0, bytes = 0, blocks = 0, found = 0, inWeek = 0;
   const rows: Row[] = [];
+  const sample: string[] = [];
   try {
     const res = await fetch(v.url, {
       headers: { "user-agent": "Mozilla/5.0 (compatible; ParentChatEvents/1.0; +https://parent-chat.co.uk)", accept: "text/html,text/calendar;q=0.9,*/*;q=0.8" },
@@ -199,6 +211,7 @@ async function fromVenue(v: Venue, weekStart: string, log: unknown[]): Promise<R
     for (const ev of events) {
       if (!overlapsWeek(ev.start, ev.end, weekStart)) continue;
       inWeek++;
+      if (sample.length < 6) sample.push(`${ev.start} ${ev.title}`.slice(0, 80));
       if (isAdultsOnly(ev.title, ev.description)) continue;
       if (v.familiesOnly && !isForFamilies(ev.title, ev.description)) continue;
       const venue = clip(ev.venue, 160) || (v.at ? v.name : null);
@@ -220,7 +233,7 @@ async function fromVenue(v: Venue, weekStart: string, log: unknown[]): Promise<R
     log.push({ venue: v.name, error: String(e).slice(0, 200) });
     return rows;
   }
-  log.push({ venue: v.name, status, bytes, blocks, found, inWeek, kept: rows.length });
+  log.push({ venue: v.name, status, bytes, blocks, found, inWeek, kept: rows.length, sample });
   return rows;
 }
 
