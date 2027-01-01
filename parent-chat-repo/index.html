@@ -938,7 +938,28 @@ const rawPlaces = [
   ["Jump In Camberley", "Camberley", "active", "6-7 Admiralty Way, Camberley GU15 3DT", 51.32916, -0.77069],
   ["Jump In Esher", "Esher", "active", "Unit A4, Royal Mills, Sandown Industrial Park, Mill Road, Esher KT10 8BL", 51.38061, -0.3751],
   ["Jupiter Jo's", "West Ewell", "softplay", "Cox Lane Centre, Cox Lane, West Ewell, Epsom KT19 9PS", 51.36689, -0.27954],
-  ["Jungle Jims at Quex Park", "Birchington", "softplay", "Quex Park, Park Lane, Birchington CT7 0BH", 51.36681, 1.31574]
+  ["Jungle Jims at Quex Park", "Birchington", "softplay", "Quex Park, Park Lane, Birchington CT7 0BH", 51.36681, 1.31574],
+  // Climbing, high ropes, trampolining, bowling and ice skating (added Jan 2027)
+  ["Clip 'n Climb Crawley", "Crawley", "active", "6 Forest Park Way, Pease Pottage, Crawley, West Sussex RH11 9ZG", 51.07758, -0.20202],
+  ["K2 Crawley Climbing Wall", "Crawley", "active", "K2 Crawley, Pease Pottage Hill, Crawley, West Sussex RH11 9BQ", 51.09719, -0.19118],
+  ["Go Ape Crawley", "Crawley", "active", "Tilgate Park, Tilgate Drive, Crawley, West Sussex RH10 5PQ", 51.0951, -0.17962],
+  ["Oxygen Crawley", "Crawley", "active", "First floor, Crawley Leisure Park, London Road, Crawley, West Sussex RH10 8LR", 51.12023, -0.18962],
+  ["Hollywood Bowl Crawley", "Crawley", "active", "Unit 2, Crawley Leisure Park, London Road, Crawley, West Sussex RH10 8LR", 51.12083, -0.18872],
+  ["Clip 'n Climb at The Bridge", "Broadbridge Heath", "active", "The Bridge Leisure Centre, Wickhurst Lane, Broadbridge Heath, Horsham RH12 3YS", 51.06416, -0.35859],
+  ["Boulder Brighton", "Portslade", "active", "Unit 7b-c, Victoria Road Trading Estate, Portslade, Brighton BN41 1XQ", 50.83553, -0.21043],
+  ["High Sports Climbing Centre", "Brighton", "active", "Withdean Sports Complex, Tongdean Lane, Brighton BN1 5JD", 50.85386, -0.15954],
+  ["Hollywood Bowl Brighton", "Brighton", "active", "Brighton Marina, Marina Way, Brighton BN2 5UT", 50.81293, -0.10572],
+  ["Sky High Trampoline Park", "Peacehaven", "active", "Meridian Estate, Peacehaven, East Sussex BN10 8JQ", 50.795, 0.0038],
+  ["Blue Spider Climbing", "Guildford", "active", "Unit 9, Cobbett Park, Moorfield Road, Slyfield Industrial Estate, Guildford GU1 1RU", 51.26086, -0.5645],
+  ["Guildford Spectrum Ice Rink", "Guildford", "active", "Guildford Spectrum, Parkway, Guildford GU1 1UP", 51.24923, -0.56299],
+  ["Go Ape Alice Holt", "Bucks Horn Oak", "active", "Alice Holt Forest, Bucks Horn Oak, Farnham GU10 4LS", 51.16811, -0.8427],
+  ["Clip 'n Climb Tonbridge", "Tonbridge", "active", "Unit 4, TON Business Park, 2-8 Morley Road, Tonbridge, Kent TN9 1RA", 51.19232, 0.28315],
+  ["Chimera Climbing", "Tunbridge Wells", "active", "Unit 3, North Farm Road, High Brooms Industrial Estate, Tunbridge Wells, Kent TN2 3DR", 51.15247, 0.2797],
+  ["The Climbing Experience", "Maidstone", "active", "Units G13-15, Baltic Wharf, St Peter's Street, Maidstone, Kent ME16 0ST", 51.27705, 0.51619],
+  ["Planet Ice Gillingham", "Gillingham", "active", "Ambley Road, Gillingham Business Park, Gillingham, Kent ME8 0PU", 51.3674, 0.57637],
+  ["Clip 'n Climb Sittingbourne", "Sittingbourne", "active", "Swallows Leisure Centre, Central Avenue, Sittingbourne, Kent ME10 4NT", 51.33823, 0.73561],
+  ["Clip 'n Climb Dover", "Dover", "active", "Dover District Leisure Centre, Fitness Fields, Whitecliffs Business Park, Whitfield, Dover CT16 3FZ", 51.15117, 1.30469],
+  ["Go Ape Bedgebury", "Bedgebury", "active", "Bedgebury Forest, Bedgebury Road, Goudhurst, Cranbrook, Kent TN17 2SJ", 51.07721, 0.44759]
 ];
 const places = rawPlaces.map(p=>({name:p[0], town:p[1], cat:p[2], address:p[3], lat:p[4], lng:p[5]}));
 function directionsUrl(p){
@@ -955,7 +976,7 @@ const catInfo = {
   park:{label:"Town Parks", color:"#7FA05A", text:"#546A3B"},
   gardencentre:{label:"Garden Centres & Farm Shops", color:"#9A8A4A", text:"#6F6335"},
   softplay:{label:"Soft Play & Indoor", color:"#B9924F", text:"#7A6034"},
-  active:{label:"Trampolining & Leisure", color:"#C4783A", text:"#895429"},
+  active:{label:"Climbing, Trampolines & Active", color:"#C4783A", text:"#895429"},
   cafe:{label:"Play Caf\u00e9s", color:"#8C6A44", text:"#785B3A"},
   beach:{label:"Beaches & Seaside", color:"#6E8496", text:"#546472"}
 };
