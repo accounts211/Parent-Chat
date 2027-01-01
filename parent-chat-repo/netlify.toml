@@ -1,0 +1,7 @@
+# Only the website's own files are published. Setup notes, package.json and the
+# backend, ios and supabase folders stay in the repo and never reach the live site.
+# (Netlify serves files whatever their letter case, so hiding them with
+# _redirects alone isn't enough: /setup.md would still get through.)
+[build]
+  command = "rm -rf dist && mkdir dist && cp index.html manifest.json sw.js icon-180.png icon-192.png icon-512.png icon-512-maskable.png _redirects terms.html privacy.html 404.html dist/"
+  publish = "dist"
