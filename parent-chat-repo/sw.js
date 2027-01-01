@@ -1,4 +1,4 @@
-const CACHE = "parent-chat-v4";
+const CACHE = "parent-chat-v5";
 const SHELL = ["./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -34,8 +34,14 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(e.request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("./index.html", copy));
+          // Only the app itself is saved as the offline copy, never another page
+          // (Terms, Privacy, a "not found" page) that happens to be opened.
+          const path = url.pathname.replace(/index\.html$/, "");
+          const scope = new URL("./", self.location).pathname;
+          if (res.ok && path === scope) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put("./index.html", copy));
+          }
           return res;
         })
         .catch(() => caches.match("./index.html"))
