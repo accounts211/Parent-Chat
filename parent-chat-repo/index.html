@@ -257,6 +257,28 @@
   .search-row{display:flex;gap:8px;margin-bottom:16px;}
   .search-row input{flex:1;border:1.5px solid var(--taupe-light);border-radius:999px;padding:10px 16px;font-family:'Karla',sans-serif;font-size:13.5px;background:var(--card);color:var(--charcoal);}
   .search-row input:focus{outline:2px solid var(--sage);outline-offset:1px;}
+  /* "What do you want to do?" search */
+  .finder{background:var(--sage-pale);border-radius:22px;padding:18px 18px 16px;margin:0 0 34px;}
+  .finder-label{display:block;font-family:'Fraunces',serif;font-size:21px;font-weight:500;color:var(--charcoal);margin-bottom:10px;}
+  .finder-row{position:relative;margin-bottom:12px;}
+  .finder-row input{padding:12px 44px 12px 18px;font-size:16px;}
+  .finder-row input::-webkit-search-cancel-button{display:none;}
+  .finder-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:none;background:none;font-size:22px;line-height:1;color:var(--muted);border-radius:50%;cursor:pointer;}
+  .finder-clear:hover{background:var(--cream);}
+  .idea-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .idea-lbl{font-size:12px;font-weight:700;color:var(--charcoal-soft);margin-right:2px;}
+  .catchip.idea-chip{padding:7px 13px;font-size:12.5px;}
+  .finder-sum{font-size:14px;color:var(--charcoal);margin:16px 0 0;font-weight:600;}
+  .finder-h{font-size:15px;font-weight:700;margin:18px 0 10px;color:var(--charcoal);}
+  .finder-note{font-size:12.5px;color:var(--charcoal-soft);margin:-2px 0 12px;}
+  .finder-note a{color:var(--sage-deep);font-weight:700;}
+  .finder .fp-more{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:var(--sage-deep);background:none;border:none;padding:6px 0;cursor:pointer;}
+  @media (max-width:640px){
+    .finder{padding:16px 14px 14px;margin-left:-4px;margin-right:-4px;}
+    .idea-row{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;}
+    .idea-row::-webkit-scrollbar{display:none;}
+    .idea-chip,.idea-lbl{flex:0 0 auto;white-space:nowrap;}
+  }
   .locate-row{display:flex;gap:8px;align-items:center;margin-top:2px;margin-bottom:10px;}
   .locate-btn{background:none;border:1.5px dashed var(--taupe);color:var(--sage-deep);border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;}
   .locate-btn:hover{background:var(--sage-pale);}
@@ -416,6 +438,12 @@
   <!-- EVENTS -->
   <section class="panel active" id="panel-events">
     <p class="intro-line">Local days out, a friendly forum, and second-hand kit — all within ten miles of home.</p>
+    <div class="finder" role="search">
+      <label class="finder-label" for="eventsSearch">What do you want to do?</label>
+      <div class="search-row finder-row"><input type="search" id="eventsSearch" autocomplete="off" enterkeyhint="search" aria-describedby="finderIdeas" placeholder="Try climbing, rainy day, free or a town…"><button type="button" class="finder-clear" id="finderClear" aria-label="Clear search" hidden>&times;</button></div>
+      <div class="idea-row" id="finderIdeas"></div>
+      <div id="finderResults" aria-live="polite"></div>
+    </div>
     <div class="panelhead">
       <div>
         <h2>What's on nearby</h2>
@@ -423,7 +451,6 @@
       </div>
       <button class="primary-btn" id="openEventForm">+ Post an event</button>
     </div>
-    <div class="search-row"><input type="text" id="eventsSearch" aria-label="Search events" placeholder="Search events…"></div>
     <div class="grid" id="eventsGrid"></div>
 
     <!-- This week near you: found on the web every Monday (see supabase/functions/weekly-events) -->
@@ -450,6 +477,7 @@
         <p>Farms, zoos, castles, soft play, beaches &amp; more around Sussex, Surrey &amp; Kent — tap a pin or a card for details. Tap <b>Free things to do</b> for places with no entry charge.<span class="premium-only"> <span class="badge deal">★ deal</span> marks a Premium member discount.</span></p>
       </div>
     </div>
+    <div class="search-row finder-row"><input type="search" id="mapSearch" autocomplete="off" enterkeyhint="search" aria-label="Search places to go" placeholder="Search places, e.g. climbing, beach or Crawley"><button type="button" class="finder-clear" id="mapClear" aria-label="Clear search" hidden>&times;</button></div>
     <div class="catbar" id="catBar"></div>
     <div class="maplayout">
       <div id="map"></div>
@@ -1072,7 +1100,7 @@ let state = {
   homeTown:null, events:[], forum:[], market:[],
   session:null, profile:null, email:null, savedFilters:[], notifications:[],
   adminReport:null, authStage:"idle", pendingEmail:null, signInReason:null, profileError:null, codeSentAt:0,
-  activeCat:"all", searchEvents:"", searchForum:"", searchMarket:"", savedRefs:[], communityError:false,
+  activeCat:"all", finder:null, mapFind:null, searchForum:"", searchMarket:"", savedRefs:[], communityError:false,
   weekly:[], weekStart:null, weekDay:"today", weekCat:"all"
 };
 
@@ -1191,7 +1219,7 @@ function isAdmin(){ return !!state.adminReport; }
 
 function renderAll(){
   renderTopBanner();
-  renderEvents(); renderWeekly(); renderForum(); renderMarket();
+  renderEvents(); renderWeekly(); renderFinder(); renderForum(); renderMarket();
   renderHeaderMember(); renderBell(); renderMembersPanel();
 }
 
@@ -1559,9 +1587,326 @@ async function uploadMarketPhoto(dataUrl, memberId){
 
 // ---------- Search ----------
 function wireSearch(){
-  document.getElementById("eventsSearch").addEventListener("input", (e)=>{ state.searchEvents = e.target.value.toLowerCase(); renderEvents(); renderWeekly(); });
+  const finder = document.getElementById("eventsSearch");
+  finder.addEventListener("input", (e)=>{ setFinderQuery(e.target.value, false); });
+  finder.addEventListener("keydown", (e)=>{ if(e.key==="Enter"){ e.preventDefault(); finder.blur(); } });
+  document.getElementById("finderClear").addEventListener("click", ()=>{ setFinderQuery("", true); finder.focus(); });
+  document.getElementById("mapSearch").addEventListener("input", (e)=>{ setMapQuery(e.target.value, false); });
+  document.getElementById("mapSearch").addEventListener("keydown", (e)=>{ if(e.key==="Enter"){ e.preventDefault(); e.target.blur(); } });
+  document.getElementById("mapClear").addEventListener("click", ()=>{ setMapQuery("", true); document.getElementById("mapSearch").focus(); });
   document.getElementById("forumSearch").addEventListener("input", (e)=>{ state.searchForum = e.target.value.toLowerCase(); renderForum(); });
   document.getElementById("marketSearch").addEventListener("input", (e)=>{ state.searchMarket = e.target.value.toLowerCase(); renderMarket(); });
+  // Tapping an idea or a suggestion fills the box and searches straight away.
+  document.addEventListener("click", (e)=>{
+    const chip = e.target.closest("[data-find]");
+    if(!chip) return;
+    const where = chip.dataset.where || "events";
+    if(where==="map") setMapQuery(chip.dataset.find, true);
+    else setFinderQuery(chip.dataset.find, true);
+  });
+  renderFinder();
+}
+
+// "What do you want to do?" search. Parents type what they fancy in their own
+// words ("climbing", "rainy day", "free animals near Crawley", "this weekend")
+// and get matching places to go and things on this week. Everyday words map
+// to kinds of place (see catInfo) and kinds of event (see weekCats), so
+// "rainy day" finds soft play and museums even though no place is called that.
+const SEARCH_TOPICS = [
+  {key:"rainy", label:"🌧️ Rainy day", q:"rainy day", words:["rainy","rain","raining","wet","indoor","indoors","inside","cold weather"],
+    cats:["softplay","museum","active","cafe"], weekCats:["arts","shows","learning"],
+    terms:["indoor","soft play","museum","aquarium","sea life","cinema","library","swim","trampolin","climb","bowling"]},
+  {key:"free", label:"🆓 Free", q:"free", words:["free","no cost","cheap","budget"], free:true},
+  {key:"animals", label:"🐐 Animals", q:"animals", words:["animal","animals","farm","farms","petting","goat","goats","lamb","lambs","pony","ponies","zoo","zoos","wildlife","alpaca","alpacas","reptiles","penguins","aquarium","aquariums"],
+    cats:["farm","zoo"], weekCats:[], terms:["zoo","animal","wildlife","aquarium","sea life","bird","alpaca","pony","lamb"]},
+  {key:"climbing", label:"🧗 Climbing", q:"climbing", words:["climb","climbing","clip n climb","clip and climb","bouldering","boulder","climbing wall"],
+    cats:[], related:["active"], weekCats:[], terms:["climb","boulder"]},
+  {key:"softplay", label:"🤸 Soft play", q:"soft play", words:["soft play","softplay","play centre","play center","ball pit","indoor play","play cafe","play café"],
+    cats:["softplay","cafe"], weekCats:[], terms:["soft play","play centre","play caf"]},
+  {key:"trampoline", label:"🦘 Trampolines", q:"trampolines", words:["trampoline","trampolines","trampolining","bounce","bouncing","ninja"],
+    cats:["active"], weekCats:[], terms:["trampolin","flip out","jump","bounce","ninja"]},
+  {key:"beach", label:"🏖️ Beach", q:"beach", words:["beach","beaches","seaside","sea","sand","sandy","coast","pier","rockpool","rockpooling","rock pooling"],
+    cats:["beach"], weekCats:[], terms:["beach","seaside","pier","sands","rockpool","coast"]},
+  {key:"walks", label:"🌳 Woods & walks", q:"woods and walks", words:["walk","walks","walking","woods","woodland","forest","nature","park","parks","outdoor","outdoors","playground","country park","scooting","bike ride","picnic"],
+    cats:["country","park","garden"], weekCats:["outdoors"], terms:["walk","wood","forest","nature","trail","country park","common"]},
+  {key:"castle", label:"🏰 Castles", q:"castles", words:["castle","castles","history","historic","knights","palace","roman","romans"],
+    cats:["castle"], weekCats:[], terms:["castle","history","historic","palace","roman"]},
+  {key:"trains", label:"🚂 Trains", q:"trains", words:["train","trains","railway","railways","steam train","steam trains","steam"],
+    cats:[], related:["museum"], weekCats:[], terms:["railway","train","steam"]},
+  {key:"museums", label:"🦕 Museums", q:"museums", words:["museum","museums","dinosaur","dinosaurs","science","exhibition"],
+    cats:["museum"], weekCats:["learning"], terms:["museum","dinosaur","science"]},
+  {key:"baby", label:"🍼 Baby & toddler", q:"baby and toddler", words:["baby","babies","toddler","toddlers","under 5","under 5s","under fives","preschool","pre-school","rhyme time","rhymetime","sensory","baby group"],
+    cats:[], weekCats:["baby"], terms:["baby","toddler","rhyme","sensory","under 5","stay and play","stay & play"]},
+  {key:"theme", label:"🎢 Theme parks", q:"theme parks", words:["theme park","theme parks","rides","rollercoaster","roller coaster","adventure park","fairground","amusements"],
+    cats:["theme"], weekCats:[], terms:["theme park","adventure","rides","amusement"]},
+  {key:"crafts", label:"🎨 Crafts & stories", q:"crafts and stories", words:["craft","crafts","crafty","art","arts","painting","story","stories","storytime","story time","reading","lego"],
+    cats:[], weekCats:["arts"], terms:["craft","art","story","stories","paint","lego"]},
+  {key:"shows", label:"🎭 Shows & music", q:"shows", words:["show","shows","panto","pantomime","theatre","theater","music","concert","cinema","film","films","movie","movies"],
+    cats:[], weekCats:["shows"], terms:["panto","theatre","show","cinema","film","concert","music"]},
+  {key:"swim", label:"🏊 Swimming", q:"swimming", words:["swim","swimming","pool","splash","water park","lido"],
+    cats:[], weekCats:[], terms:["swim","pool","splash","lido","water park"]},
+  {key:"sport", label:"⚽ Sport", q:"sport", words:["sport","sports","football","tennis","gymnastics","dance","dancing","skate","skating","ice skating"],
+    cats:[], related:["active"], weekCats:["sport"], terms:["football","sport","gymnast","dance","skat","tennis"]},
+  {key:"cafe", label:"☕ Garden centres & cafés", q:"garden centres", words:["garden centre","garden centres","garden center","farm shop","cafe","café","coffee","lunch","pick your own","pyo"],
+    cats:["gardencentre","cafe"], weekCats:[], terms:["garden centre","cafe","café","farm shop","pick your own"]},
+  {key:"festive", label:"🎄 Seasonal", q:"seasonal", words:["christmas","santa","festive","easter","halloween","pumpkin","pumpkins","seasonal","winter"],
+    cats:[], weekCats:["festive"], terms:["christmas","santa","festive","easter","halloween","pumpkin"]}
+];
+// The ideas shown under the box before anything is typed.
+const SEARCH_IDEAS = ["rainy","free","animals","climbing","softplay","beach","walks","museums","baby","castle","theme","trains"];
+const SEARCH_STOP = new Set(("a an and the for to of in on at by near nearby around local me my our we us i it with "+
+  "things thing stuff something somewhere to do go going visit place places day days out kids kid children child " +
+  "family families little ones one fun activity activities what where whats some any good nice best ideas idea " +
+  "want wants looking look find show see can could let lets today's this next week").split(" "));
+const SEARCH_DAYS = ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+
+function searchNorm(s){
+  return " "+String(s||"").toLowerCase()
+    .replace(/[\u2018\u2019']/g,"").replace(/&/g," and ")
+    .replace(/[^a-z0-9\u00e0-\u00ff]+/g," ").replace(/\s+/g," ").trim()+" ";
+}
+// Crude stem so "climbs", "climbing" and "climber" all look for "climb".
+function searchStem(w){
+  if(w.length>5 && w.endsWith("ing")) return w.slice(0,-3);
+  if(w.length>4 && w.endsWith("es")) return w.slice(0,-2);
+  if(w.length>3 && w.endsWith("s")) return w.slice(0,-1);
+  if(w.length>5 && w.endsWith("er")) return w.slice(0,-2);
+  return w;
+}
+const townsByLength = ()=> townNames.slice().sort((a,b)=>b.length-a.length);
+
+function parseSearch(raw){
+  let text = searchNorm(raw);
+  const out = {raw:(raw||"").trim(), topics:[], tokens:[], town:null, days:null, empty:true};
+  if(!out.raw) return out;
+  // When: today, tomorrow, this weekend, or a day of the week.
+  const today = new Date(); today.setHours(0,0,0,0);
+  const dayIso = offset=>{ const d = new Date(today); d.setDate(d.getDate()+offset); return isoDay(d); };
+  const days = new Set();
+  if(/ today | now /.test(text)){ days.add(dayIso(0)); text = text.replace(/ (today|now) /g," "); }
+  if(/ tomorrow /.test(text)){ days.add(dayIso(1)); text = text.replace(/ tomorrow /g," "); }
+  if(/ weekend /.test(text)){
+    const toSat = (6-today.getDay()+7)%7;
+    if(today.getDay()===0) days.add(dayIso(0)); else { days.add(dayIso(toSat)); days.add(dayIso(toSat+1)); }
+    text = text.replace(/ weekend /g," ");
+  }
+  SEARCH_DAYS.forEach((name,i)=>{
+    const re = new RegExp(" ("+name+"|"+name.slice(0,3)+")s? ");
+    if(re.test(text)){ days.add(dayIso((i-today.getDay()+7)%7)); text = text.replace(new RegExp(" ("+name+"|"+name.slice(0,3)+")s? ","g")," "); }
+  });
+  if(days.size) out.days = days;
+  // Every word as typed, to catch a place called by its name ("Paultons
+  // Park", "Legoland Windsor") even when it has words that mean a kind of place.
+  out.words = wordsOf(text);
+  // A town name says where to look ("near Crawley"), not what to look for.
+  for(const t of townsByLength()){
+    const n = searchNorm(t);
+    if(text.includes(n)){ out.town = t; text = text.replace(n," "); break; }
+  }
+  // Everyday words for kinds of place or event. Longest phrases first, so
+  // "soft play" is read as soft play and not as "play".
+  const phrases = [];
+  SEARCH_TOPICS.forEach(t=>t.words.forEach(w=>phrases.push([searchNorm(w), t])));
+  phrases.sort((a,b)=>b[0].length-a[0].length);
+  for(const [p, t] of phrases){
+    if(text.includes(p)){
+      if(!out.topics.includes(t)) out.topics.push(t);
+      text = text.split(p).join(" ");
+    }
+  }
+  out.tokens = wordsOf(text);
+  out.empty = !out.topics.length && !out.tokens.length && !out.town && !out.days;
+  return out;
+}
+
+function hasWords(text, tokens){ return tokens.every(t=>text.includes(" "+t) ); }
+function hasTerm(text, terms){ return (terms||[]).some(t=>text.includes(" "+searchNorm(t).trim())); }
+const wordsOf = text => text.trim().split(" ").filter(w=>w.length>1 && !SEARCH_STOP.has(w)).map(searchStem);
+
+// Score a place: 0 = no match. "direct" is false when it only matched as a
+// similar kind of place (e.g. trampoline parks when searching for climbing).
+function matchPlace(p, q){
+  if(q.empty) return {score:0};
+  const text = searchNorm([p.name, p.town, p.address, catInfo[p.cat]?.label, freePlaces[p.name]].join(" "));
+  if(q.words.length && hasWords(searchNorm(p.name+" "+p.town), q.words) && !(q.topics.some(t=>t.free) && !isFreePlace(p)))
+    return {score:50, direct:true, dist: q.town ? haversineMiles(...townCoords[q.town], p.lat, p.lng) : placeDistFromHome(p)};
+  const about = searchNorm([p.name, catInfo[p.cat]?.label].join(" "));
+  let score = 0, direct = true;
+  if(q.tokens.length){
+    if(!hasWords(text, q.tokens)) return {score:0};
+    score += 5*q.tokens.length + (hasWords(searchNorm(p.name), q.tokens) ? 6 : 0);
+  }
+  for(const t of q.topics){
+    if(t.free){ if(!isFreePlace(p)) return {score:0}; score += 3; continue; }
+    if(hasTerm(searchNorm(p.name), t.terms)) score += 6;
+    else if((t.cats||[]).includes(p.cat)) score += 4;
+    else if(hasTerm(about, t.terms)) score += 3;
+    else if((t.related||[]).includes(p.cat)){ score += 1; direct = false; }
+    else return {score:0};
+  }
+  let dist = placeDistFromHome(p);
+  if(q.town){
+    const c = townCoords[q.town];
+    dist = haversineMiles(c[0], c[1], p.lat, p.lng);
+    if(dist > 10) return {score:0};
+    score += 1;
+  }
+  return {score, direct, dist};
+}
+function matchWeekly(e, q){
+  if(q.empty) return {score:0};
+  const text = searchNorm([e.title, e.description, e.venue, e.town, weekCats[e.category]?.label].join(" "));
+  if(q.days && ![...q.days].some(d=>onDay(e, d))) return {score:0};
+  if(q.words.length && hasWords(searchNorm(e.title+" "+(e.venue||"")), q.words)) return {score:50, dist:e.dist ?? null};
+  let score = 0;
+  if(q.tokens.length){
+    if(!hasWords(text, q.tokens)) return {score:0};
+    score += 5*q.tokens.length + (hasWords(searchNorm(e.title), q.tokens) ? 4 : 0);
+  }
+  for(const t of q.topics){
+    if(t.free){ if(!isFreeEvent(e)) return {score:0}; score += 3; continue; }
+    if(hasTerm(searchNorm(e.title), t.terms)) score += 6;
+    else if((t.weekCats||[]).includes(e.category)) score += 4;
+    else if(hasTerm(text, t.terms)) score += 3;
+    else return {score:0};
+  }
+  let dist = e.dist ?? null;
+  if(q.town){
+    const c = townCoords[q.town];
+    if(e.lat!=null){ dist = haversineMiles(c[0], c[1], e.lat, e.lng); if(dist > 10) return {score:0}; }
+    else if(e.town !== q.town) return {score:0};
+  }
+  return {score:score+1, dist};
+}
+function matchCommunityEvent(e, q){
+  if(q.empty) return {score:0};
+  const text = searchNorm([e.title, e.desc, e.town].join(" "));
+  if(q.tokens.length && !hasWords(text, q.tokens)) return {score:0};
+  for(const t of q.topics){
+    if(t.free){ if(!/\bfree\b|no charge/i.test(e.title+" "+e.desc)) return {score:0}; continue; }
+    if(!hasTerm(text, t.terms)) return {score:0};
+  }
+  if(q.days && !q.days.has(String(e.date).slice(0,10))) return {score:0};
+  if(q.town){ const d = distFromHomeTo(q.town, e.town); if(d===null ? e.town!==q.town : d>10) return {score:0}; }
+  return {score:1};
+}
+function distFromHomeTo(from, town){
+  if(!townCoords[from] || !townCoords[town]) return null;
+  const [a,b] = townCoords[from], [c,d] = townCoords[town];
+  return haversineMiles(a,b,c,d);
+}
+function searchPlaces(q){
+  return places.map(p=>({p, ...matchPlace(p, q)})).filter(x=>x.score>0)
+    .sort((a,b)=> (b.direct?1:0)-(a.direct?1:0) || b.score-a.score || (a.dist??999)-(b.dist??999) || a.p.name.localeCompare(b.p.name));
+}
+function searchWeekly(q){
+  // Searching a town looks at that town's week, not just near your area.
+  const pool = q.town ? state.weekly.map(e=>({...e, dist:null})) : weeklyNearby();
+  const today = isoDay(new Date());
+  return pool.map(e=>({e, ...matchWeekly(e, q)})).filter(x=>x.score>0 && x.e.end_date >= today)
+    .sort((a,b)=> (a.e.start_date<today?today:a.e.start_date).localeCompare(b.e.start_date<today?today:b.e.start_date) || b.score-a.score || (a.dist??99)-(b.dist??99));
+}
+
+// Suggestions to show next: while typing, ideas that start with what's typed
+// ("cli" offers Climbing) and places whose name matches; after a search, other
+// ideas that go with it.
+function searchSuggestions(q){
+  const last = searchNorm(q.raw).trim().split(" ").pop() || "";
+  const picked = new Set(q.topics.map(t=>t.key));
+  let topics = [];
+  if(last.length >= 2){
+    topics = SEARCH_TOPICS.filter(t=>!picked.has(t.key) && (t.words.some(w=>searchNorm(w).trim().split(" ").some(x=>x.startsWith(last))) || searchNorm(t.label).includes(" "+last)));
+  }
+  const rest = SEARCH_IDEAS.map(k=>SEARCH_TOPICS.find(t=>t.key===k)).filter(t=>!picked.has(t.key) && !topics.includes(t));
+  return topics.concat(rest).slice(0, 6);
+}
+
+function setFinderQuery(value, updateBox){
+  state.finder = parseSearch(value);
+  const box = document.getElementById("eventsSearch");
+  if(updateBox) box.value = value;
+  document.getElementById("finderClear").hidden = !value;
+  renderFinder(); renderEvents(); renderWeekly();
+}
+function setMapQuery(value, updateBox){
+  state.mapFind = parseSearch(value);
+  const box = document.getElementById("mapSearch");
+  if(updateBox) box.value = value;
+  document.getElementById("mapClear").hidden = !value;
+  if(!map) { renderPlaceList(); return; }
+  plotMarkers(); renderPlaceList();
+  clearTimeout(setMapQuery.t);
+  setMapQuery.t = setTimeout(()=>{ if(markers.length) map.fitBounds(L.featureGroup(markers).getBounds(), {padding:[30,30], maxZoom:12}); }, 350);
+}
+function ideaChip(t, where){
+  return `<button type="button" class="catchip idea-chip" data-find="${escapeHtml(t.q)}"${where?` data-where="${where}"`:""}>${t.label}</button>`;
+}
+function placeResultCard({p, dist}){
+  const deal = PREMIUM_ENABLED && dealPlaces[p.name];
+  return `<div class="pin-card wk-card">
+    ${freeBadge(p)} <span class="badge" style="background:${catInfo[p.cat].color}22;color:${catInfo[p.cat].text};">${catInfo[p.cat].label}</span>
+    <h3>${escapeHtml(p.name)} ${deal?'<span class="badge deal">★ deal</span>':''}</h3>
+    <p class="where">📍 ${escapeHtml(p.address)}</p>
+    ${isFreePlace(p) && freePlaces[p.name]?`<p class="free-note">${escapeHtml(freePlaces[p.name])}</p>`:""}
+    ${bookingHtml(p, true)}
+    <div class="meta-row"><span class="wk-links"><a href="${directionsUrl(p)}" target="_blank" rel="noopener">Directions</a><a href="#" onclick="event.preventDefault();showPlaceOnMap('${p.name.replace(/'/g,"\\'")}','${p.town.replace(/'/g,"\\'")}')">On the map</a></span><span class="dist">${dist!=null?dist.toFixed(1)+" mi away":escapeHtml(p.town)}</span></div>
+  </div>`;
+}
+function renderFinder(){
+  const ideas = document.getElementById("finderIdeas");
+  const box = document.getElementById("finderResults");
+  if(!ideas || !box) return;
+  const q = state.finder || parseSearch("");
+  const sugg = searchSuggestions(q);
+  ideas.innerHTML = (q.raw ? '<span class="idea-lbl">Try:</span>' : '<span class="idea-lbl">Ideas:</span>') + sugg.map(t=>ideaChip(t)).join("");
+  if(!q.raw){ box.innerHTML = ""; return; }
+  if(q.empty){ box.innerHTML = `<p class="finder-sum">Keep typing, or tap an idea above.</p>`; return; }
+
+  const found = searchPlaces(q);
+  const direct = found.filter(x=>x.direct);
+  const shownPlaces = (direct.length ? direct : found).slice(0, 4);
+  const events = state.weekStart ? searchWeekly(q) : [];
+  const where = q.town ? ` near ${escapeHtml(q.town)}` : (state.homeTown ? ` near ${escapeHtml(state.homeTown)}` : "");
+  const nPlaces = direct.length || found.length;
+  const parts = [];
+  if(nPlaces) parts.push(`${nPlaces} place${nPlaces===1?"":"s"} to go`);
+  if(events.length) parts.push(`${events.length} thing${events.length===1?"":"s"} on this week${where}`);
+  let html = `<p class="finder-sum">${parts.length ? "Found "+parts.join(" and ") : `Nothing on Parent Chat matches “${escapeHtml(q.raw)}” yet`}.</p>`;
+
+  if(events.length){
+    html += `<h3 class="finder-h">On this week</h3><div class="grid">${events.slice(0,3).map(x=>weekCard({...x.e, dist:x.dist})).join("")}</div>`;
+    if(events.length > 3) html += `<button class="fp-more" onclick="showWeekMatches()">See all ${events.length} this week →</button>`;
+  }
+  if(shownPlaces.length){
+    const sim = !direct.length;
+    const topicName = q.topics.find(t=>!t.free)?.label.replace(/^\S+\s/,"").toLowerCase() || `“${escapeHtml(q.raw)}”`;
+    html += `<h3 class="finder-h">${sim ? "Similar places to go" : "Places to go"}</h3>`;
+    if(sim) html += `<p class="finder-note">We don't have any ${topicName} places on our map yet, so here are the closest ideas. Know one we've missed? <a href="#" onclick="event.preventDefault();openContact()">Tell us</a>.</p>`;
+    html += `<div class="grid">${shownPlaces.map(placeResultCard).join("")}</div>`;
+    if(found.length > shownPlaces.length || sim) html += `<button class="fp-more" onclick="showFinderOnMap()">See ${sim?"them":"all "+nPlaces} on the map →</button>`;
+  }
+  if(!events.length && !shownPlaces.length){
+    html += `<div class="grid">${emptyState("Nothing found yet", q.town||q.days ? "Try a wider search, such as leaving out the town or day." : "Try one of the ideas above, or a town name like Crawley.")}</div>
+      <p class="finder-note">Know a place or event we should add? <a href="#" onclick="event.preventDefault();openContact()">Tell us</a> and we'll look into it.</p>`;
+  }
+  box.innerHTML = html;
+}
+function showWeekMatches(){
+  state.weekDay = "all"; state.weekCat = "all";
+  renderWeekly();
+  document.getElementById("weekSection").scrollIntoView({behavior:"smooth", block:"start"});
+}
+function showFinderOnMap(){
+  const q = document.getElementById("eventsSearch").value;
+  goToTab("map");
+  if(state.activeCat !== "all") document.querySelector('#catBar [data-cat="all"]')?.click();
+  setMapQuery(q, true);
+}
+function showPlaceOnMap(name, town){
+  goToTab("map");
+  if(state.activeCat !== "all") document.querySelector('#catBar [data-cat="all"]')?.click();
+  if(state.mapFind && !state.mapFind.empty) setMapQuery("", true);
+  setTimeout(()=>flyToPlace(name, town), 200);
 }
 
 // ---------- Geolocation ----------
@@ -1740,14 +2085,15 @@ function openSaveSearchModal(){
 function renderEvents(){
   const grid = document.getElementById("eventsGrid");
   let list = state.events.filter(e=>withinRange(e.town));
-  if(state.searchEvents) list = list.filter(e=> (e.title+" "+e.desc).toLowerCase().includes(state.searchEvents));
+  const searching = state.finder && !state.finder.empty;
+  if(searching) list = list.filter(e=>matchCommunityEvent(e, state.finder).score>0);
   list.sort((a,b)=>{
     const fa = PREMIUM_ENABLED && !!a.featured, fb = PREMIUM_ENABLED && !!b.featured;
     if(fb !== fa) return (fb?1:0)-(fa?1:0);
     return new Date(a.date)-new Date(b.date);
   });
   document.getElementById("eventsSub").textContent = state.homeTown ? `Showing events within 10 miles of ${state.homeTown}.` : `Set your area to filter by distance — showing all events for now.`;
-  if(!list.length){ grid.innerHTML = emptyState("No events nearby yet", "Be the first to post something for local families."); return; }
+  if(!list.length){ grid.innerHTML = searching ? "" : emptyState("No events nearby yet", "Be the first to post something for local families."); return; }
   grid.innerHTML = list.map(e=>{
     const d = distFromHome(e.town);
     const deal = PREMIUM_ENABLED && e.discountNote;
@@ -1797,7 +2143,7 @@ async function loadWeeklyEvents(){
     .order("start_date", {ascending:true}).limit(1000);
   if(error){ console.warn("Weekly events not available yet", error.message); state.weekly = []; }
   else state.weekly = data || [];
-  renderWeekly();
+  renderWeekly(); renderFinder();
 }
 
 function weeklyNearby(){
@@ -1875,7 +2221,7 @@ function renderWeekly(){
     : state.weekCat==="free" ? forDay.filter(isFreeEvent)
     : forDay.filter(e=>(weekCats[e.category]?e.category:"other")===state.weekCat);
   renderFreePlacesStrip();
-  if(state.searchEvents) list = list.filter(e=>(e.title+" "+(e.description||"")+" "+(e.venue||"")).toLowerCase().includes(state.searchEvents));
+  if(state.finder && !state.finder.empty) list = list.filter(e=>matchWeekly(e, state.finder).score>0);
   const box = document.getElementById("weekList");
   if(!list.length){
     box.innerHTML = state.weekCat==="free"
@@ -2054,6 +2400,7 @@ function goldDivIcon(color){
   return L.divIcon({ className:'', html:`<div style="width:16px;height:16px;border-radius:50% 50% 50% 0;background:${color};border:2px solid #FBF8F2;transform:rotate(-45deg);box-shadow:0 2px 5px rgba(51,46,39,0.35);"></div>`, iconSize:[16,16], iconAnchor:[8,16] });
 }
 function inActiveCat(p){
+  if(state.mapFind && !state.mapFind.empty && !matchPlace(p, state.mapFind).score) return false;
   if(state.activeCat === "all") return true;
   if(state.activeCat === "free") return isFreePlace(p);
   return p.cat === state.activeCat;
@@ -2087,7 +2434,10 @@ function buildCatBar(){
 }
 function renderPlaceList(){
   const wrap = document.getElementById("placeList");
+  const mq = state.mapFind && !state.mapFind.empty ? state.mapFind : null;
+  const rank = mq ? new Map(searchPlaces(mq).map((x,i)=>[x.p,i])) : null;
   const visible = places.filter(inActiveCat).sort((a,b)=>{
+    if(rank) return rank.get(a)-rank.get(b);
     const aDistance = placeDistFromHome(a);
     const bDistance = placeDistFromHome(b);
     if(aDistance === null && bDistance === null) return a.name.localeCompare(b.name);
@@ -2110,6 +2460,7 @@ function renderPlaceList(){
       ${bookingHtml(p)}
     </div>`;
   }).join("");
+  if(!visible.length && mq) wrap.innerHTML = `<div class="empty" style="padding:30px 16px;"><div class="display">No places match “${escapeHtml(mq.raw)}”</div><div>Try a broader word, or <a href="#" onclick="event.preventDefault();openContact()">tell us about a place</a> we should add.</div></div>`;
 }
 function flyToPlace(name, town){
   const mk = markers.find(m=>m._place.name===name && m._place.town===town);
