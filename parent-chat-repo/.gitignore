@@ -22,3 +22,6 @@ DerivedData/
 # Node dependency metadata if generated later
 node_modules/
 package-lock.json
+
+# Netlify build output
+dist/
