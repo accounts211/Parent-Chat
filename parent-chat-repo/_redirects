@@ -1,6 +1,9 @@
 # Netlify routing rules for the live site. Netlify reads this file and never serves it.
 # Keep it in this folder: it has to be part of every upload.
 
+# The old Netlify address forwards everyone to the main domain.
+https://parent-chat.netlify.app/*  https://parent-chat.co.uk/:splat  301!
+
 # Setup notes, build config and backend source are for the repo only, not the website.
 /SETUP.md           /404.html  404!
 /MOBILE_README.md   /404.html  404!
