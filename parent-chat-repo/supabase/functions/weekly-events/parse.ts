@@ -27,7 +27,7 @@ export function isAdultsOnly(...texts: (string | null | undefined)[]): boolean {
 
 // Words that show a listing is meant for children or families. Used to pick
 // the family events out of a general "events in <town>" search.
-const FOR_FAMILIES = /\b(kids?|children|child|childrens|family|families|baby|babies|toddlers?|junior|juniors|youth|teens?|rhyme ?time|story ?time|storytime|panto(mime)?|santa|grotto|elves|puppets?|soft play|half[- ]term|holiday club|ages? \d|under[- ]?\d+s?|aladdin|cinderella|snow white|peter pan|jack and the beanstalk|gruffalo|stick man|lego|messy play|sensory)\b/i;
+const FOR_FAMILIES = /\b(kids?|children|child|childrens|family|families|baby|babies|toddlers?|junior|juniors|youth|teens?|rhyme ?time|story ?time|storytime|panto(mime)?|santa|grotto|elves|puppets?|soft play|half[- ]term|holiday club|ages? \d|under[- ]?\d+s?|aladdin|cinderella|snow white|peter pan|jack and the beanstalk|gruffalo|stick man|lego|messy play|sensory|stay (and|&|n) play|stay ?& ?play|playgroup|play group|toddler group|parent and (baby|toddler|child)|mums?|mummy|little ones|tots|wigglers|under ?(1|2|3|4|5)s)\b/i;
 
 export function isForFamilies(...texts: (string | null | undefined)[]): boolean {
   return FOR_FAMILIES.test(texts.filter(Boolean).join(" "));
