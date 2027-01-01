@@ -474,7 +474,7 @@
     <div class="panelhead">
       <div>
         <h2>Places to go</h2>
-        <p>Farms, zoos, castles, soft play, beaches &amp; more around Sussex, Surrey &amp; Kent — tap a pin or a card for details. Tap <b>Free things to do</b> for places with no entry charge.<span class="premium-only"> <span class="badge deal">★ deal</span> marks a Premium member discount.</span></p>
+        <p>Farms, zoos, castles, soft play, beaches &amp; more around Sussex, Surrey, Kent, Hampshire &amp; Berkshire — tap a pin or a card for details. Tap <b>Free things to do</b> for places with no entry charge.<span class="premium-only"> <span class="badge deal">★ deal</span> marks a Premium member discount.</span></p>
       </div>
     </div>
     <div class="search-row finder-row"><input type="search" id="mapSearch" autocomplete="off" enterkeyhint="search" aria-label="Search places to go" placeholder="Search places, e.g. climbing, beach or Crawley"><button type="button" class="finder-clear" id="mapClear" aria-label="Clear search" hidden>&times;</button></div>
@@ -965,7 +965,6 @@ const rawPlaces = [
   ["Flip Out Ashford", "Ashford", "active", "Unit 1, St James Business Park, Henwood Road, Ashford TN24 8DH", 51.15069, 0.88453],
   ["Jump In Camberley", "Camberley", "active", "6-7 Admiralty Way, Camberley GU15 3DT", 51.32916, -0.77069],
   ["Jump In Esher", "Esher", "active", "Unit A4, Royal Mills, Sandown Industrial Park, Mill Road, Esher KT10 8BL", 51.38061, -0.3751],
-  ["Jupiter Jo's", "West Ewell", "softplay", "Cox Lane Centre, Cox Lane, West Ewell, Epsom KT19 9PS", 51.36689, -0.27954],
   ["Jungle Jims at Quex Park", "Birchington", "softplay", "Quex Park, Park Lane, Birchington CT7 0BH", 51.36681, 1.31574],
   // Climbing, high ropes, trampolining, bowling and ice skating (added Jan 2027)
   ["Clip 'n Climb Crawley", "Crawley", "active", "6 Forest Park Way, Pease Pottage, Crawley, West Sussex RH11 9ZG", 51.07758, -0.20202],
@@ -987,7 +986,29 @@ const rawPlaces = [
   ["Planet Ice Gillingham", "Gillingham", "active", "Ambley Road, Gillingham Business Park, Gillingham, Kent ME8 0PU", 51.3674, 0.57637],
   ["Clip 'n Climb Sittingbourne", "Sittingbourne", "active", "Swallows Leisure Centre, Central Avenue, Sittingbourne, Kent ME10 4NT", 51.33823, 0.73561],
   ["Clip 'n Climb Dover", "Dover", "active", "Dover District Leisure Centre, Fitness Fields, Whitecliffs Business Park, Whitfield, Dover CT16 3FZ", 51.15117, 1.30469],
-  ["Go Ape Bedgebury", "Bedgebury", "active", "Bedgebury Forest, Bedgebury Road, Goudhurst, Cranbrook, Kent TN17 2SJ", 51.07721, 0.44759]
+  ["Go Ape Bedgebury", "Bedgebury", "active", "Bedgebury Forest, Bedgebury Road, Goudhurst, Cranbrook, Kent TN17 2SJ", 51.07721, 0.44759],
+  // Hampshire and Berkshire (January 2027 monthly check)
+  ["Marwell Zoo", "Colden Common", "zoo", "Thompsons Lane, Colden Common, Winchester SO21 1JH", 50.98934, -1.2824],
+  ["Hawk Conservancy Trust", "Andover", "zoo", "Sarson Lane, Weyhill, Andover SP11 8DY", 51.20798, -1.56147],
+  ["Longdown Activity Farm", "Ashurst", "farm", "Deerleap Lane, Ashurst, Southampton SO40 7EH", 50.89447, -1.50604],
+  ["Finkley Down Farm", "Andover", "farm", "Finkley Down Farm, Andover SP11 6NF", 51.22193, -1.45407],
+  ["4 Kingdoms Adventure Park", "Headley", "farm", "Headley House, Newbury Road, Headley, Thatcham RG19 8JY", 51.36437, -1.26786],
+  ["Manor Farm Country Park", "Bursledon", "farm", "Pylands Lane, Bursledon, Southampton SO31 1BH", 50.89973, -1.30382],
+  ["Queen Elizabeth Country Park", "Horndean", "country", "Gravel Hill, Horndean, Waterlooville PO8 0QE", 50.95803, -0.98054],
+  ["Staunton Country Park", "Havant", "farm", "Middle Park Way, Havant PO9 5HB", 50.8721, -0.97578],
+  ["Watercress Line", "Alresford", "museum", "The Railway Station, Station Road, Alresford SO24 9JG", 51.08922, -1.16193],
+  ["Milestones Museum", "Basingstoke", "museum", "Leisure Park, Churchill Way West, Basingstoke RG22 6PG", 51.26495, -1.11777],
+  ["Portsmouth Historic Dockyard", "Portsmouth", "museum", "Victory Gate, HM Naval Base, Portsmouth PO1 3LJ", 50.79913, -1.10708],
+  ["Spinnaker Tower", "Portsmouth", "castle", "Gunwharf Quays, Portsmouth PO1 3TT", 50.79618, -1.10797],
+  ["Blue Reef Aquarium Portsmouth", "Southsea", "zoo", "Clarence Esplanade, Southsea PO5 3PB", 50.78109, -1.09092],
+  ["Beaulieu National Motor Museum", "Beaulieu", "museum", "John Montagu Building, Beaulieu, Brockenhurst SO42 7ZN", 50.82302, -1.4536],
+  ["Exbury Gardens & Steam Railway", "Exbury", "garden", "Exbury, Southampton SO45 1AZ", 50.8028, -1.39946],
+  ["Flip Out Southampton", "Chandler's Ford", "active", "Unit 1a, Chandlers Park, School Close, Chandler's Ford, Eastleigh SO53 4DG", 50.98135, -1.38889],
+  ["Beale Park", "Lower Basildon", "zoo", "Lower Basildon, Reading RG8 9NH", 51.50878, -1.11899],
+  ["Bucklebury Farm Park", "Bucklebury", "farm", "Bucklebury, Reading RG7 6RR", 51.43037, -1.20269],
+  ["Lockey Farm", "Arborfield", "farm", "Sindlesham Road, Arborfield, Reading RG2 9JH", 51.39876, -0.90635],
+  ["Dinton Pastures Country Park", "Hurst", "country", "Davis Street, Hurst, Wokingham RG10 0TH", 51.44207, -0.86847],
+  ["The Savill Garden", "Englefield Green", "garden", "Wick Lane, Englefield Green, Egham TW20 0UU", 51.42738, -0.59609]
 ];
 const places = rawPlaces.map(p=>({name:p[0], town:p[1], cat:p[2], address:p[3], lat:p[4], lng:p[5]}));
 function directionsUrl(p){
