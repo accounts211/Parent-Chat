@@ -128,6 +128,15 @@
   .badge{display:inline-block;font-size:11px;letter-spacing:.03em;text-transform:uppercase;background:var(--sage-pale);color:var(--sage-deep);border-radius:999px;padding:4px 10px;font-weight:700;}
   .badge.premium{background:var(--ochre-pale);color:#7A5B22;}
   .badge.deal{background:var(--ochre-pale);color:#7A5B22;}
+  /* Local business listings. Featured ones are adverts, so they always say "Ad". */
+  .badge.ad{background:var(--ochre-pale);color:#6B4F1C;}
+  .biz-desc{font-size:13px;color:var(--charcoal-soft);margin:6px 0 0;}
+  .biz-offer{font-size:12.5px;font-weight:700;color:#6B4F1C;margin:6px 0 0;}
+  .place-item.featured{border:1.5px solid var(--ochre);background:#FFFCF5;}
+  .biz-strip{margin:0 0 22px;}
+  .biz-strip h3{font-size:17px;font-weight:500;margin-bottom:4px;}
+  .biz-strip > p{font-size:12.5px;color:var(--muted);margin:0 0 12px;}
+  .biz-cta{font-size:12.5px;color:var(--muted);margin:14px 0 0;}
 
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px;}
   .ev-date{font-size:11.5px;color:var(--sage-deep);font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px;}
@@ -136,7 +145,7 @@
   .deal-note{font-size:11.5px;color:#7A5B22;background:var(--ochre-pale);border-radius:10px;padding:7px 10px;margin:8px 0 0;}
   .meta-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--taupe-light);}
   .meta-row .town{font-size:12px;color:var(--sage-deep);font-weight:700;}
-  .meta-row .dist{font-size:11.5px;color:var(--muted);}
+  .meta-row .dist{font-size:11.5px;color:var(--muted);white-space:nowrap;}
 
   .empty{text-align:center;padding:56px 20px;color:var(--muted);background:var(--card);border:1px dashed var(--taupe);border-radius:20px;}
   .empty .display{font-size:19px;margin-bottom:6px;color:var(--charcoal);font-weight:400;}
@@ -165,7 +174,7 @@
   .wk-card .badge{margin-bottom:10px;}
   .wk-card .where{font-size:12.5px;color:var(--charcoal-soft);line-height:1.45;margin:4px 0 0;}
   .wk-card .where b{font-weight:600;color:var(--charcoal);}
-  .wk-links{display:flex;gap:14px;}
+  .wk-links{display:flex;flex-wrap:wrap;gap:4px 14px;}
   .wk-links a{font-size:12px;font-weight:700;color:var(--sage-deep);text-decoration:none;}
   .wk-links a:hover{text-decoration:underline;}
   .wk-note{font-size:11.5px;color:var(--muted);margin-top:18px;}
@@ -294,7 +303,7 @@
   .contact-card p{margin:0;font-size:13px;color:var(--charcoal-soft);max-width:46ch;}
   .modal-lede{font-size:13px;color:var(--charcoal-soft);margin:-8px 0 16px;}
   .hp-field{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;}
-  .footer-links button{background:none;border:none;color:var(--muted);font-size:11.5px;text-decoration:underline;}
+  .footer-links button,.footer-links a{background:none;border:none;color:var(--muted);font-size:11.5px;text-decoration:underline;font-family:'Karla',sans-serif;padding:1px 6px;}
   .founding-note{font-size:11px;color:#7A5B22;background:var(--ochre-pale);display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;margin-bottom:8px;}
   .saved-list{display:flex;flex-direction:column;gap:8px;margin:10px 0;}
   .saved-row{display:flex;align-items:center;justify-content:space-between;background:var(--cream);border-radius:10px;padding:9px 12px;font-size:12.5px;}
@@ -461,6 +470,7 @@
           <p id="weekSub">What's on within 10 miles, day by day.</p>
         </div>
       </div>
+      <div class="biz-strip" id="bizStrip" hidden></div>
       <div class="catbar" id="weekDayBar" aria-label="Pick a day"></div>
       <div class="catbar" id="weekCatBar" aria-label="Pick a kind of event"></div>
       <div id="weekList"></div>
@@ -479,6 +489,7 @@
     </div>
     <div class="search-row finder-row"><input type="search" id="mapSearch" autocomplete="off" enterkeyhint="search" aria-label="Search places to go" placeholder="Search places, e.g. climbing, beach or Crawley"><button type="button" class="finder-clear" id="mapClear" aria-label="Clear search" hidden>&times;</button></div>
     <div class="catbar" id="catBar"></div>
+    <p class="biz-cta" style="margin:-4px 0 12px;">Run a soft play, farm, class or club? <a href="/business">List it on the map for free</a>.</p>
     <div class="maplayout">
       <div id="map"></div>
       <div class="placelist" id="placeList"></div>
@@ -525,6 +536,10 @@
       <div><h3>Got a question?</h3><p>Ask us anything about Parent Chat, from events and the marketplace to your account. We'll reply by email.</p></div>
       <button class="ghost-btn" id="openContactMembers">Contact us</button>
     </div>
+    <div class="contact-card">
+      <div><h3>Run a family business?</h3><p>Soft plays, farms, classes and clubs can list for free and reach local parents.</p></div>
+      <a class="ghost-btn" href="/business" style="text-decoration:none;">List your business</a>
+    </div>
   </section>
   </main>
 
@@ -533,6 +548,7 @@
     <div class="footer-links">
       <button id="openGuidelines">Community guidelines</button>
       <button id="openContact">Contact us</button>
+      <a href="/business">List your business</a>
     </div>
   </footer>
 </div>
@@ -1025,6 +1041,7 @@ const catInfo = {
   park:{label:"Town Parks", color:"#7FA05A", text:"#546A3B"},
   gardencentre:{label:"Garden Centres & Farm Shops", color:"#9A8A4A", text:"#6F6335"},
   softplay:{label:"Soft Play & Indoor", color:"#B9924F", text:"#7A6034"},
+  classes:{label:"Classes & Clubs", color:"#5C7A96", text:"#45607A"},
   active:{label:"Climbing, Trampolines & Active", color:"#C4783A", text:"#895429"},
   cafe:{label:"Play Caf\u00e9s", color:"#8C6A44", text:"#785B3A"},
   beach:{label:"Beaches & Seaside", color:"#6E8496", text:"#546472"}
@@ -1143,7 +1160,8 @@ let state = {
   session:null, profile:null, email:null, savedFilters:[], notifications:[],
   adminReport:null, authStage:"idle", pendingEmail:null, signInReason:null, profileError:null, codeSentAt:0,
   activeCat:"all", finder:null, mapFind:null, searchForum:"", searchMarket:"", savedRefs:[], communityError:false,
-  weekly:[], weekStart:null, weekDay:"today", weekCat:"all"
+  weekly:[], weekStart:null, weekDay:"today", weekCat:"all",
+  businesses:[], businessAdmin:null
 };
 
 // ---------- Init ----------
@@ -1181,7 +1199,7 @@ async function init(){
   if(session){ await loadMyProfile(); }
   savePersonal("session-started-at", null); // left over from the old one-hour sign-out
 
-  await loadCommunityContent();
+  await Promise.all([loadCommunityContent(), loadBusinesses()]);
   renderAll();
   buildMap(); buildCatBar(); renderPlaceList();
   loadWeeklyEvents();
@@ -1210,6 +1228,86 @@ async function loadCommunityContent(){
   });
   state.market = (listingRows||[]).map(mapListingFromDb);
 }
+
+// ---------- Local business listings (see business.html) ----------
+// Approved listings join the map's places, so they show on the map, in the
+// place list and in search like any other place. Featured ones come first
+// and are labelled "Featured · Ad".
+async function loadBusinesses(){
+  const {data, error} = await sb.from("businesses")
+    .select("id,name,category,description,ages,offer,town,address,postcode,lat,lng,website,booking_url,featured,featured_until")
+    .limit(500);
+  if(error){ console.warn("Business listings not available yet", error.message); return; }
+  state.businesses = data || [];
+  state.businesses.forEach(b=>{
+    const tc = townCoords[b.town];
+    const lat = b.lat ?? (tc && tc[0]), lng = b.lng ?? (tc && tc[1]);
+    if(lat == null || lng == null || !catInfo[b.category]) return;
+    const address = [b.address, b.postcode].filter(Boolean).join(", ") || b.town;
+    // A business that is already on our map replaces the old entry.
+    const key = searchNorm(b.name).trim();
+    const old = places.findIndex(p=>!p.biz && searchNorm(p.name).trim() === key);
+    const place = {name:b.name, town:b.town, cat:b.category, address, lat, lng, biz:b};
+    if(old >= 0) places.splice(old, 1, place); else places.push(place);
+  });
+}
+function isFeatured(p){
+  const b = p && p.biz;
+  return !!(b && b.featured && (!b.featured_until || b.featured_until >= isoDay(new Date())));
+}
+function adBadge(p){ return isFeatured(p) ? '<span class="badge ad">Featured · Ad</span> ' : ""; }
+function safeLink(u){ return /^https?:\/\//i.test(u||"") ? u : null; }
+// Description, offer and links for a business; nothing for other places.
+function bizDetailsHtml(p){
+  const b = p.biz;
+  if(!b) return "";
+  const desc = (b.description||"").length > 160 ? b.description.slice(0,157).trim()+"…" : (b.description||"");
+  return `${desc?`<p class="biz-desc">${escapeHtml(desc)}${b.ages?` <span style="white-space:nowrap;">· Ages ${escapeHtml(b.ages)}</span>`:""}</p>`:""}
+    ${b.offer?`<p class="biz-offer">🎁 ${escapeHtml(b.offer)}</p>`:""}`;
+}
+function bizLinksHtml(p){
+  const b = p.biz;
+  if(!b) return "";
+  const web = safeLink(b.website), book = safeLink(b.booking_url);
+  return `${web?`<a href="${escapeHtml(web)}" target="_blank" rel="noopener sponsored" data-biz-click="${b.id}">Website</a>`:""}${book?`<a href="${escapeHtml(book)}" target="_blank" rel="noopener sponsored" data-biz-click="${b.id}">Book</a>`:""}`;
+}
+function bizAttr(p){ return p.biz ? ` data-biz-view="${p.biz.id}"` : ""; }
+
+// Views and clicks for each listing, so businesses can see it working.
+// A listing counts once per page visit for being seen (at least half of it
+// on screen) and once for being tapped through.
+const bizSeen = new Set(), bizClicked = new Set();
+let bizViewQueue = [], bizViewTimer = null;
+function logBizView(id){
+  if(!id || bizSeen.has(id) || !sb) return;
+  bizSeen.add(id); bizViewQueue.push(id);
+  clearTimeout(bizViewTimer);
+  bizViewTimer = setTimeout(()=>{
+    const ids = bizViewQueue.splice(0, 50);
+    if(ids.length) sb.rpc("log_business_stat", {p_ids:ids, p_kind:"view"}).then(({error})=>{ if(error) console.warn(error.message); });
+  }, 1500);
+}
+function logBizClick(id){
+  if(!id || bizClicked.has(id) || !sb) return;
+  bizClicked.add(id);
+  sb.rpc("log_business_stat", {p_ids:[id], p_kind:"click"}).then(({error})=>{ if(error) console.warn(error.message); });
+}
+const bizObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries=>{
+  entries.forEach(en=>{ if(en.isIntersecting){ logBizView(en.target.dataset.bizView); bizObserver.unobserve(en.target); } });
+}, {threshold:0.5}) : null;
+function watchBizViews(){
+  if(!state.businesses.length) return;
+  document.querySelectorAll("[data-biz-view]").forEach(el=>{
+    if(bizSeen.has(el.dataset.bizView)) return;
+    if(bizObserver) bizObserver.observe(el); else logBizView(el.dataset.bizView);
+  });
+}
+document.addEventListener("click", e=>{
+  const a = e.target.closest && e.target.closest("[data-biz-click]");
+  if(a) logBizClick(a.dataset.bizClick);
+});
+new MutationObserver(()=>{ clearTimeout(watchBizViews.t); watchBizViews.t = setTimeout(watchBizViews, 300); })
+  .observe(document.getElementById("main"), {childList:true, subtree:true});
 
 async function loadMyProfile(){
   const uid = state.session.user.id;
@@ -1250,6 +1348,11 @@ async function loadMyExtras(){
 async function loadAdminReport(){
   const {data, error} = await sb.rpc("admin_dashboard_report");
   state.adminReport = error ? null : data;
+  state.businessAdmin = null;
+  if(state.adminReport){
+    const biz = await sb.rpc("admin_business_report");
+    state.businessAdmin = biz.error ? null : (biz.data || []);
+  }
 }
 
 function currentMember(){
@@ -1845,7 +1948,7 @@ function distFromHomeTo(from, town){
 }
 function searchPlaces(q){
   return places.map(p=>({p, ...matchPlace(p, q)})).filter(x=>x.score>0)
-    .sort((a,b)=> (b.direct?1:0)-(a.direct?1:0) || b.score-a.score || (a.dist??999)-(b.dist??999) || a.p.name.localeCompare(b.p.name));
+    .sort((a,b)=> (b.direct?1:0)-(a.direct?1:0) || (isFeatured(b.p)?1:0)-(isFeatured(a.p)?1:0) || b.score-a.score || (a.dist??999)-(b.dist??999) || a.p.name.localeCompare(b.p.name));
 }
 function searchWeekly(q){
   // Searching a town looks at that town's week, not just near your area.
@@ -1891,13 +1994,14 @@ function ideaChip(t, where){
 }
 function placeResultCard({p, dist}){
   const deal = PREMIUM_ENABLED && dealPlaces[p.name];
-  return `<div class="pin-card wk-card">
-    ${freeBadge(p)} <span class="badge" style="background:${catInfo[p.cat].color}22;color:${catInfo[p.cat].text};">${catInfo[p.cat].label}</span>
+  return `<div class="pin-card wk-card ${isFeatured(p)?"featured":""}"${bizAttr(p)}>
+    ${adBadge(p)}${freeBadge(p)} <span class="badge" style="background:${catInfo[p.cat].color}22;color:${catInfo[p.cat].text};">${catInfo[p.cat].label}</span>
     <h3>${escapeHtml(p.name)} ${deal?'<span class="badge deal">★ deal</span>':''}</h3>
     <p class="where">📍 ${escapeHtml(p.address)}</p>
+    ${bizDetailsHtml(p)}
     ${isFreePlace(p) && freePlaces[p.name]?`<p class="free-note">${escapeHtml(freePlaces[p.name])}</p>`:""}
     ${bookingHtml(p, true)}
-    <div class="meta-row"><span class="wk-links"><a href="${directionsUrl(p)}" target="_blank" rel="noopener">Directions</a><a href="#" onclick="event.preventDefault();showPlaceOnMap('${p.name.replace(/'/g,"\\'")}','${p.town.replace(/'/g,"\\'")}')">On the map</a></span><span class="dist">${dist!=null?dist.toFixed(1)+" mi away":escapeHtml(p.town)}</span></div>
+    <div class="meta-row"><span class="wk-links">${bizLinksHtml(p)}<a href="${directionsUrl(p)}" target="_blank" rel="noopener"${p.biz?` data-biz-click="${p.biz.id}"`:""}>Directions</a><a href="#" onclick="event.preventDefault();showPlaceOnMap('${p.name.replace(/'/g,"\\'")}','${p.town.replace(/'/g,"\\'")}')">On the map</a></span><span class="dist">${dist!=null?dist.toFixed(1)+" mi away":escapeHtml(p.town)}</span></div>
   </div>`;
 }
 function renderFinder(){
@@ -2220,10 +2324,24 @@ function isBookingLink(e){
   try { return BOOKING_HOSTS.test(new URL(e.url).hostname); } catch(_) { return false; }
 }
 
+// Up to 3 featured businesses within 10 miles, at the top of "This week near you".
+function renderBizStrip(){
+  const box = document.getElementById("bizStrip");
+  if(!box) return;
+  const feat = places.filter(isFeatured).map(p=>({p, dist:placeDistFromHome(p)}))
+    .filter(x=> x.dist === null || x.dist <= 10)
+    .sort((a,b)=> (a.dist??0)-(b.dist??0) || a.p.name.localeCompare(b.p.name))
+    .slice(0, 3);
+  box.hidden = !feat.length;
+  box.innerHTML = feat.length ? `<h3>Featured near you</h3>
+    <p>Local family businesses. These are ads: they pay, or have a free founding spot, to appear here.</p>
+    <div class="grid">${feat.map(placeResultCard).join("")}</div>` : "";
+}
 function renderWeekly(){
   const section = document.getElementById("weekSection");
   if(!section || !state.weekStart) return;
   section.style.display = "";
+  renderBizStrip();
   const hasWeekly = state.weekly.length > 0;
   ["weekDayBar","weekCatBar","weekList"].forEach(id=>document.getElementById(id).style.display = hasWeekly ? "" : "none");
   if(!hasWeekly){ document.getElementById("weekSub").textContent = "This week's listings arrive on Monday morning."; renderFreePlacesStrip(); return; }
@@ -2447,6 +2565,10 @@ function buildMap(){
 function goldDivIcon(color){
   return L.divIcon({ className:'', html:`<div style="width:16px;height:16px;border-radius:50% 50% 50% 0;background:${color};border:2px solid #FBF8F2;transform:rotate(-45deg);box-shadow:0 2px 5px rgba(51,46,39,0.35);"></div>`, iconSize:[16,16], iconAnchor:[8,16] });
 }
+// Featured listings get a bigger pin with a gold ring, drawn above the rest.
+function featuredDivIcon(color){
+  return L.divIcon({ className:'', html:`<div style="width:24px;height:24px;border-radius:50% 50% 50% 0;background:${color};border:3px solid #B9924F;transform:rotate(-45deg);box-shadow:0 3px 8px rgba(51,46,39,0.45);display:flex;align-items:center;justify-content:center;"><span style="transform:rotate(45deg);color:#fff;font-size:11px;line-height:1;">★</span></div>`, iconSize:[24,24], iconAnchor:[12,24] });
+}
 function inActiveCat(p){
   if(state.mapFind && !state.mapFind.empty && !matchPlace(p, state.mapFind).score) return false;
   if(state.activeCat === "all") return true;
@@ -2458,16 +2580,18 @@ function plotMarkers(){
   markers = [];
   const visible = places.filter(inActiveCat);
   visible.forEach(p=>{
-    const mk = L.marker([p.lat,p.lng], {icon: goldDivIcon(catInfo[p.cat].color), title: p.name, alt: p.name}).addTo(map);
+    const feat = isFeatured(p);
+    const mk = L.marker([p.lat,p.lng], {icon: feat ? featuredDivIcon(catInfo[p.cat].color) : goldDivIcon(catInfo[p.cat].color), title: feat ? p.name+" (featured, ad)" : p.name, alt: p.name, zIndexOffset: feat ? 1000 : 0}).addTo(map);
     const deal = PREMIUM_ENABLED && dealPlaces[p.name];
-    mk.bindPopup(`<strong>${escapeHtml(p.name)}</strong><br><span style="color:#8A8271;">${escapeHtml(p.town)} · ${catInfo[p.cat].label}</span><br><span style="font-size:12px;">${escapeHtml(p.address)}</span><br>${isFreePlace(p)?`<span style="color:#3F6B2F;font-size:12px;font-weight:700;">Free entry${freePlaces[p.name]?" · "+escapeHtml(freePlaces[p.name]):""}</span><br>`:""}<a href="${directionsUrl(p)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;">Directions</a>${bookPlaces[p.name]?` · <a href="${escapeHtml(bookPlaces[p.name].url)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;">${bookPlaces[p.name].need?"Booking needed: book now":"Book tickets"}</a>`:""}${deal?`<br><span style="color:#7A5B22;font-size:12px;">★ ${escapeHtml(deal)}</span>`:""}`);
+    const bizLinks = p.biz ? bizLinksHtml(p).replace(/<a /g, '<a style="font-size:12px;font-weight:700;margin-right:8px;" ') : "";
+    mk.bindPopup(`<div${bizAttr(p)}>${feat?'<span class="badge ad" style="margin-bottom:4px;">Featured · Ad</span><br>':""}<strong>${escapeHtml(p.name)}</strong><br><span style="color:#8A8271;">${escapeHtml(p.town)} · ${catInfo[p.cat].label}</span><br><span style="font-size:12px;">${escapeHtml(p.address)}</span><br>${isFreePlace(p)?`<span style="color:#3F6B2F;font-size:12px;font-weight:700;">Free entry${freePlaces[p.name]?" · "+escapeHtml(freePlaces[p.name]):""}</span><br>`:""}<a href="${directionsUrl(p)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;"${p.biz?` data-biz-click="${p.biz.id}"`:""}>Directions</a>${bookPlaces[p.name]?` · <a href="${escapeHtml(bookPlaces[p.name].url)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;">${bookPlaces[p.name].need?"Booking needed: book now":"Book tickets"}</a>`:""}${deal?`<br><span style="color:#7A5B22;font-size:12px;">★ ${escapeHtml(deal)}</span>`:""}${p.biz&&p.biz.offer?`<br><span style="color:#6B4F1C;font-size:12px;font-weight:700;">🎁 ${escapeHtml(p.biz.offer)}</span>`:""}${bizLinks?`<br>${bizLinks}`:""}</div>`);
     mk._place = p;
     markers.push(mk);
   });
 }
 function buildCatBar(){
   const bar = document.getElementById("catBar");
-  const cats = [["all","All places"],["free","🆓 Free things to do"]].concat(Object.entries(catInfo).map(([k,v])=>[k,v.label]));
+  const cats = [["all","All places"],["free","🆓 Free things to do"]].concat(Object.entries(catInfo).filter(([k])=>places.some(p=>p.cat===k)).map(([k,v])=>[k,v.label]));
   bar.innerHTML = cats.map(([k,label])=>`<button class="catchip ${k==="free"?"free-chip":""} ${k===state.activeCat?'on':''}" data-cat="${k}">${label}</button>`).join("");
   bar.querySelectorAll(".catchip").forEach(btn=>{
     btn.addEventListener("click", ()=>{
@@ -2484,8 +2608,11 @@ function renderPlaceList(){
   const wrap = document.getElementById("placeList");
   const mq = state.mapFind && !state.mapFind.empty ? state.mapFind : null;
   const rank = mq ? new Map(searchPlaces(mq).map((x,i)=>[x.p,i])) : null;
+  // Featured listings within 10 miles (or anywhere, with no area set) go first.
+  const featNear = p => isFeatured(p) && (placeDistFromHome(p) ?? 0) <= 10;
   const visible = places.filter(inActiveCat).sort((a,b)=>{
     if(rank) return rank.get(a)-rank.get(b);
+    if(featNear(a) !== featNear(b)) return featNear(a) ? -1 : 1;
     const aDistance = placeDistFromHome(a);
     const bDistance = placeDistFromHome(b);
     if(aDistance === null && bDistance === null) return a.name.localeCompare(b.name);
@@ -2497,14 +2624,16 @@ function renderPlaceList(){
     const deal = PREMIUM_ENABLED && dealPlaces[p.name];
     const ref = p.name+"|"+p.town;
     const saved = isSaved("place", ref);
-    return `<div class="place-item" style="position:relative;">
+    return `<div class="place-item ${isFeatured(p)?"featured":""}" style="position:relative;"${bizAttr(p)}>
       <button class="save-btn ${saved?'on':''}" style="top:10px;right:10px;width:28px;height:28px;" onclick="event.stopPropagation();toggleSave('place','${ref.replace(/'/g,"\\'")}')" title="Save for later">${saved?ICON_HEART_FILL:ICON_HEART_OUTLINE}</button>
       <div onclick="flyToPlace('${p.name.replace(/'/g,"\\'")}','${p.town.replace(/'/g,"\\'")}')" style="cursor:pointer;padding-right:30px;">
-        <h3>${escapeHtml(p.name)} ${freeBadge(p)} ${deal?'<span class="badge deal">★ deal</span>':''}</h3>
+        ${isFeatured(p)?`<div style="margin-bottom:4px;">${adBadge(p)}</div>`:""}<h3>${escapeHtml(p.name)} ${freeBadge(p)} ${deal?'<span class="badge deal">★ deal</span>':''}</h3>
         <div class="town">${escapeHtml(p.town)} · <span class="badge" style="background:${catInfo[p.cat].color}22;color:${catInfo[p.cat].text};">${catInfo[p.cat].label}</span></div>
         <div class="addr">${escapeHtml(p.address)}</div>
         ${isFreePlace(p) && freePlaces[p.name] ? `<div class="free-note">${escapeHtml(freePlaces[p.name])}</div>` : ""}
+        ${bizDetailsHtml(p)}
       </div>
+      ${p.biz && (p.biz.website||p.biz.booking_url) ? `<div class="wk-links" style="margin-top:8px;font-size:12.5px;font-weight:700;">${bizLinksHtml(p)}</div>` : ""}
       ${bookingHtml(p)}
     </div>`;
   }).join("");
@@ -2718,11 +2847,51 @@ function renderAdminCard(){
       ${section("Marketplace", s.listings, listingRows, "No listings yet.")}
       ${section("Forum", s.threads, threadRows, "No forum posts yet.")}
       ${section("Reports", s.reports, reportRows, "No reports yet.")}
+      ${renderBusinessAdmin(fmtDay)}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;">
         <span style="font-size:11px;color:var(--muted);">Only visible to admin accounts.${r.generated_at?" Updated "+fmtWhen(r.generated_at)+".":""}</span>
         <button class="ghost-btn" onclick="refreshAdminReport()" style="font-size:12px;">Refresh</button>
       </div>
     </div>`;
+}
+// Business listings for admins: approve, hide or feature, with each one's views and clicks.
+function renderBusinessAdmin(fmtDay){
+  const list = state.businessAdmin;
+  if(list === null) return "";
+  const pending = list.filter(b=>b.status==="pending").length;
+  const today = isoDay(new Date());
+  const rows = list.map(b=>{
+    const feat = b.featured && (!b.featured_until || b.featured_until >= today);
+    const state_ = b.status==="pending" ? "<strong style=\"color:#8C4A2F;\">Waiting for you</strong>" : b.status==="approved" ? (feat ? `<strong style="color:#6B4F1C;">Live · featured${b.featured_until?" until "+fmtDay(b.featured_until):""}</strong>` : "<strong>Live</strong>") : "Hidden";
+    const id = escapeHtml(b.id);
+    const btn = (label, status, featured, months) => `<button class="ghost-btn" style="font-size:11.5px;padding:6px 12px;" onclick="adminSetBusiness('${id}','${status}',${featured},${months||0})">${label}</button>`;
+    const actions = [
+      b.status!=="approved" ? btn("Approve", "approved", false) : "",
+      !feat ? btn("Approve + feature 3 months", "approved", true, 3) : btn("Stop featuring", "approved", false),
+      b.status!=="hidden" ? btn("Hide", "hidden", false) : ""
+    ].join("");
+    const link = u => /^https?:\/\//i.test(u||"") ? `<a href="${escapeHtml(u)}" target="_blank" rel="noopener">${escapeHtml(u.replace(/^https?:\/\//,"").slice(0,40))}</a>` : "";
+    return `<li style="display:block;border-bottom:1px solid var(--line);padding-bottom:10px;">
+      <strong>${escapeHtml(b.name)}</strong> — ${escapeHtml(catInfo[b.category]?.label||b.category)} · ${escapeHtml(b.town)} ${b.postcode?escapeHtml(b.postcode):""}<br>
+      <span style="font-size:11.5px;">${state_}${b.wants_featured?" · asked for a free featured spot":""}${b.lat==null?" · <em>no map position: check the postcode</em>":""}</span><br>
+      <span style="font-size:11.5px;color:var(--charcoal-soft);">${escapeHtml(b.description)}</span><br>
+      ${b.offer?`<span style="font-size:11.5px;">🎁 ${escapeHtml(b.offer)}</span><br>`:""}
+      <span style="font-size:11px;color:var(--muted);">${escapeHtml(b.contact_name)} · <a href="mailto:${escapeHtml(b.contact_email)}">${escapeHtml(b.contact_email)}</a>${b.contact_phone?" · "+escapeHtml(b.contact_phone):""} · ${link(b.website)} · signed up ${fmtDay(b.created_at)}</span><br>
+      <span style="font-size:11.5px;">👀 ${b.views_7d} views, ${b.clicks_7d} clicks this week · ${b.views_30d} views, ${b.clicks_30d} clicks in 30 days · ${b.views_all} views, ${b.clicks_all} clicks in all</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${actions}</div>
+    </li>`;
+  }).join("");
+  return `<details style="margin-top:12px;"${pending?" open":""}>
+      <summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Businesses (${list.length}${pending?`, ${pending} waiting`:""})</summary>
+      <ul class="perklist">${rows || `<li>No businesses yet. Share <a href="/business">parent-chat.co.uk/business</a> with them.</li>`}</ul>
+    </details>`;
+}
+async function adminSetBusiness(id, status, featured, months){
+  let until = null;
+  if(featured){ const d = new Date(); d.setMonth(d.getMonth()+months); until = isoDay(d); }
+  const {error} = await sb.rpc("admin_update_business", {p_id:id, p_status:status, p_featured:featured, p_featured_until:until});
+  if(error){ alert("Couldn't update that listing: "+error.message); return; }
+  await refreshAdminReport();
 }
 async function refreshAdminReport(){
   await loadAdminReport();
