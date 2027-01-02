@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>List your business · Parent Chat</title>
+<meta name="description" content="Free listings for soft plays, farms, classes, clubs and other family businesses in Mid Sussex. Reach local parents looking for things to do this week.">
+<meta name="theme-color" content="#8A9678">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;1,400&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#F5EFE3; --card:#FBF8F2; --taupe:#B6A585; --taupe-light:#E4DBC9;
+    --charcoal:#332E27; --charcoal-soft:#5C5548; --muted:#6B6557;
+    --sage:#8A9678; --sage-deep:#5A6750; --sage-dark:#4A5642; --sage-pale:#E7ECDF;
+    --ochre:#B9924F; --ochre-pale:#EFE1C4;
+    --line:rgba(51,46,39,0.13); --shadow:0 8px 26px rgba(51,46,39,0.09);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--cream);color:var(--charcoal);font-family:'Karla',system-ui,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:500;margin:0;}
+  a{color:var(--sage-dark);}
+  main{max-width:880px;margin:0 auto;padding:18px 20px 60px;}
+  .back{display:inline-block;font-weight:600;text-decoration:none;padding:8px 0;font-size:14px;}
+  .back:hover,.back:focus{text-decoration:underline;}
+
+  .hero{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:30px 26px;box-shadow:var(--shadow);margin:10px 0 26px;}
+  .kicker{display:inline-block;background:var(--ochre-pale);color:#7A5B22;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;border-radius:999px;padding:4px 12px;margin-bottom:12px;}
+  .hero h1{font-size:clamp(28px,6vw,40px);line-height:1.15;}
+  .hero p{font-size:17px;color:var(--charcoal-soft);max-width:56ch;margin:12px 0 20px;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--sage-deep);color:#fff;border:none;border-radius:999px;padding:14px 24px;font:600 15px 'Karla',sans-serif;text-decoration:none;cursor:pointer;box-shadow:var(--shadow);min-height:48px;}
+  .btn:hover{background:var(--sage-dark);}
+  .btn:disabled{opacity:.55;cursor:not-allowed;}
+
+  h2{font-size:24px;margin:34px 0 14px;}
+  .perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;}
+  .perk{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);}
+  .perk.gold{border-color:var(--ochre);box-shadow:0 10px 26px rgba(185,146,79,0.22);}
+  .perk .ic{font-size:24px;line-height:1;}
+  .perk h3{font-size:17px;margin:10px 0 6px;}
+  .perk p{margin:0;font-size:14.5px;color:var(--charcoal-soft);}
+  .who{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;}
+  .who li{background:var(--card);border:1.5px solid var(--taupe-light);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;}
+  ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:10px;}
+  ol.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:15px;}
+  ol.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--sage-pale);color:var(--sage-deep);font-weight:700;display:flex;align-items:center;justify-content:center;}
+
+  .sample{max-width:360px;background:var(--card);border:1px solid var(--ochre);border-radius:20px;padding:18px;box-shadow:0 10px 26px rgba(185,146,79,0.28);}
+  .badge{display:inline-block;font-size:11px;letter-spacing:.03em;text-transform:uppercase;background:var(--sage-pale);color:var(--sage-deep);border-radius:999px;padding:4px 10px;font-weight:700;}
+  .badge.ad{background:var(--ochre-pale);color:#6B4F1C;}
+  .sample h3{font-size:18px;margin:8px 0 4px;}
+  .sample p{margin:0 0 6px;font-size:13.5px;color:var(--charcoal-soft);}
+  .sample .offer{color:#6B4F1C;font-weight:700;}
+  .sample .links{font-size:13px;font-weight:700;display:flex;gap:14px;margin-top:8px;}
+
+  form{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px 20px;box-shadow:var(--shadow);}
+  fieldset{border:none;margin:0 0 8px;padding:0;}
+  legend{font-family:'Fraunces',serif;font-size:18px;margin-bottom:12px;padding:0;}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;}
+  @media (max-width:600px){ .row{grid-template-columns:1fr;} .hero{padding:24px 18px;} }
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:14px;font-weight:700;margin-bottom:6px;}
+  .field .opt{font-weight:500;color:var(--muted);}
+  .field input,.field textarea,.field select{width:100%;border:1.5px solid var(--taupe-light);border-radius:12px;padding:12px 13px;font:16px 'Karla',sans-serif;background:#fff;color:var(--charcoal);min-height:48px;}
+  .field textarea{resize:vertical;min-height:96px;}
+  .field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--sage);outline-offset:1px;border-color:var(--sage);}
+  .field [aria-invalid="true"]{border-color:#B0573A;}
+  .hint{font-size:13px;color:var(--muted);margin-top:5px;}
+  .check{display:flex;gap:10px;align-items:flex-start;margin-bottom:14px;font-size:15px;}
+  .check input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--sage-deep);}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;}
+  .msg{font-size:15px;padding:12px 14px;border-radius:12px;margin-bottom:14px;}
+  .msg.err{background:#F6E5E1;color:#8C4A2F;}
+  .msg.ok{background:var(--sage-pale);color:var(--sage-dark);}
+  .done{text-align:center;padding:10px 4px;}
+  .done h3{font-size:22px;margin-bottom:8px;}
+  details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px;}
+  summary{cursor:pointer;font-weight:700;font-size:15px;}
+  details p{margin:8px 0 2px;font-size:15px;color:var(--charcoal-soft);}
+  footer{margin-top:36px;color:var(--muted);font-size:14px;text-align:center;}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">&larr; Back to Parent Chat</a>
+
+  <section class="hero">
+    <span class="kicker">Free for local businesses</span>
+    <h1>Put your business in front of local parents</h1>
+    <p>Parent Chat is where Mid Sussex parents look for days out, classes and things to do with their children. List your soft play, farm, class or club for free, and we'll show it to families nearby.</p>
+    <a class="btn" href="#signup">List your business</a>
+  </section>
+
+  <h2>What you get</h2>
+  <div class="perks">
+    <div class="perk">
+      <div class="ic" aria-hidden="true">📍</div>
+      <h3>On the map and in search</h3>
+      <p>Parents find you on our Places to go map and when they search for things like “soft play”, “rainy day” or “Haywards Heath”.</p>
+    </div>
+    <div class="perk gold">
+      <div class="ic" aria-hidden="true">⭐</div>
+      <h3>Founding offer: free featured spot</h3>
+      <p>The first 10 Mid Sussex businesses get a free featured listing for 3 months. Featured listings show first in search, on the map and in “This week near you”.</p>
+    </div>
+    <div class="perk">
+      <div class="ic" aria-hidden="true">📊</div>
+      <h3>See how it's working</h3>
+      <p>Every month we'll email you how many parents saw your listing and how many tapped through to your website or bookings.</p>
+    </div>
+  </div>
+
+  <h2>Who can list</h2>
+  <ul class="who">
+    <li>Soft play &amp; indoor play</li><li>Farms &amp; animal parks</li><li>Baby &amp; toddler classes</li>
+    <li>Swimming, sport &amp; dance</li><li>Kids' clubs</li><li>Play cafés</li><li>Climbing &amp; trampolines</li><li>Attractions &amp; days out</li>
+  </ul>
+
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li>Tell us about your business using the form below. It takes about 3 minutes.</li>
+    <li>We check every listing by hand, usually within 2 working days, and email you when it's live.</li>
+    <li>Parents find you on Parent Chat. You get your figures each month.</li>
+  </ol>
+
+  <h2>What parents see</h2>
+  <div class="sample" aria-label="Example of a featured listing">
+    <span class="badge ad">Featured · Ad</span> <span class="badge">Soft Play &amp; Indoor</span>
+    <h3>Your business name</h3>
+    <p>📍 Your address, Burgess Hill RH15</p>
+    <p>A short description of what families can do with you, and the ages it suits.</p>
+    <p class="offer">🎁 Free coffee for grown-ups</p>
+    <div class="links"><span>Website</span><span>Book</span><span>Directions</span></div>
+  </div>
+  <p class="hint">Featured listings are always labelled “Ad”, so parents know which ones are promoted. Offers are set and paid for by the business.</p>
+
+  <h2 id="signup">List your business</h2>
+  <form name="business" id="bizForm" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+    <input type="hidden" name="form-name" value="business">
+    <input type="hidden" name="subject" value="New Parent Chat business listing (%{submissionId})">
+    <p class="hp" aria-hidden="true"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+
+    <fieldset>
+      <legend>About your business</legend>
+      <div class="field"><label for="bzName">Business name</label><input id="bzName" name="business-name" required maxlength="120" autocomplete="organization"></div>
+      <div class="field"><label for="bzCat">What kind of business is it?</label>
+        <select id="bzCat" name="category" required>
+          <option value="">Choose one…</option>
+          <option value="softplay">Soft play &amp; indoor play</option>
+          <option value="classes">Classes &amp; clubs (baby, toddler, swimming, sport, dance…)</option>
+          <option value="active">Climbing, trampolines &amp; active</option>
+          <option value="farm">Farm &amp; animals</option>
+          <option value="zoo">Zoo &amp; wildlife</option>
+          <option value="cafe">Play café</option>
+          <option value="theme">Theme park &amp; attraction</option>
+          <option value="museum">Museum &amp; railway</option>
+          <option value="castle">Castle &amp; history</option>
+          <option value="garden">Garden</option>
+          <option value="gardencentre">Garden centre &amp; farm shop</option>
+          <option value="country">Country park &amp; woods</option>
+          <option value="park">Park &amp; playground</option>
+          <option value="beach">Beach &amp; seaside</option>
+        </select>
+      </div>
+      <div class="field"><label for="bzDesc">Tell parents about it</label><textarea id="bzDesc" name="description" required maxlength="600" aria-describedby="bzDescHint"></textarea><div class="hint" id="bzDescHint">What can families do with you? 1 to 3 sentences. <span id="bzDescCount">0</span>/600</div></div>
+      <div class="row">
+        <div class="field"><label for="bzAges">Ages it suits <span class="opt">(optional)</span></label><input id="bzAges" name="ages" maxlength="60" placeholder="e.g. 0 to 5, or all ages"></div>
+        <div class="field"><label for="bzOffer">Offer for Parent Chat families <span class="opt">(optional)</span></label><input id="bzOffer" name="offer" maxlength="200" placeholder="e.g. free coffee for grown-ups" aria-describedby="bzOfferHint"><div class="hint" id="bzOfferHint">You choose this and cover its cost. Parent Chat doesn't pay for it.</div></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Where parents find you</legend>
+      <div class="field"><label for="bzAddr">Street address</label><input id="bzAddr" name="address" maxlength="200" autocomplete="street-address" aria-describedby="bzAddrHint"><div class="hint" id="bzAddrHint">For classes held in different places, give your main venue.</div></div>
+      <div class="row">
+        <div class="field"><label for="bzTown">Town</label><input id="bzTown" name="town" required maxlength="60" list="townList" autocomplete="address-level2"></div>
+        <div class="field"><label for="bzPostcode">Postcode</label><input id="bzPostcode" name="postcode" required maxlength="10" autocomplete="postal-code" autocapitalize="characters" aria-describedby="bzPostcodeHint"><div class="hint" id="bzPostcodeHint">We use it to put you on the map.</div></div>
+      </div>
+      <datalist id="townList">
+        <option>Haywards Heath</option><option>Burgess Hill</option><option>East Grinstead</option><option>Crawley</option>
+        <option>Horsham</option><option>Hurstpierpoint</option><option>Cuckfield</option><option>Lindfield</option>
+        <option>Hassocks</option><option>Ditchling</option><option>Ardingly</option><option>Handcross</option>
+        <option>Uckfield</option><option>Lewes</option><option>Brighton</option><option>Hove</option>
+      </datalist>
+      <div class="row">
+        <div class="field"><label for="bzWeb">Website or Facebook page</label><input id="bzWeb" name="website" type="url" inputmode="url" maxlength="300" placeholder="https://" autocomplete="url"></div>
+        <div class="field"><label for="bzBook">Booking link <span class="opt">(optional)</span></label><input id="bzBook" name="booking-link" type="url" inputmode="url" maxlength="300" placeholder="https://"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>How we reach you</legend>
+      <p class="hint" style="margin:-6px 0 14px;">Only the Parent Chat team sees these. They're never shown to parents.</p>
+      <div class="field"><label for="bzContact">Your name</label><input id="bzContact" name="contact-name" required maxlength="80" autocomplete="name"></div>
+      <div class="row">
+        <div class="field"><label for="bzEmail">Email</label><input id="bzEmail" name="email" type="email" required maxlength="200" autocomplete="email"></div>
+        <div class="field"><label for="bzPhone">Phone <span class="opt">(optional)</span></label><input id="bzPhone" name="phone" type="tel" maxlength="30" autocomplete="tel"></div>
+      </div>
+    </fieldset>
+
+    <label class="check"><input type="checkbox" id="bzFeatured" name="wants-featured" value="yes"> <span>I'd like one of the 10 free featured spots (Mid Sussex businesses, first come first served)</span></label>
+    <label class="check"><input type="checkbox" id="bzAgree" name="agree" value="yes" required> <span>I run this business or may list it, and the details are correct. I've read the <a href="/terms" target="_blank">terms</a> and <a href="/privacy" target="_blank">privacy notes</a>.</span></label>
+
+    <div id="bzMsg" aria-live="polite"></div>
+    <button type="submit" class="btn" id="bzSubmit">Send my listing</button>
+    <p class="hint">Listing is free. If we offer paid featured spots later, we'll ask you first. You're never signed up to pay.</p>
+  </form>
+
+  <h2>Questions</h2>
+  <details><summary>Is it really free?</summary><p>Yes. A listing on the map and in search is free. Founding businesses also get a featured spot free for 3 months. If we start charging for featured spots, we'll tell you first and you choose whether to carry on.</p></details>
+  <details><summary>Where will my listing show?</summary><p>On the Places to go map, in search results on the Events page, and, for featured listings, at the top of “This week near you” for parents within 10 miles.</p></details>
+  <details><summary>Can I post my own events?</summary><p>Yes. Once you're listed, tell us about special events and holiday clubs and we'll add them to “This week near you”.</p></details>
+  <details><summary>How will I know visits came from Parent Chat?</summary><p>Every link from your listing to your website or booking page carries the tag <b>utm_source=parentchat</b>, so visits from Parent Chat show up in Google Analytics and most booking systems. We also send you our own count of views and taps each month.</p></details>
+  <details><summary>How do I change or remove my listing?</summary><p>Email <a href="mailto:accounts@parent-chat.co.uk">accounts@parent-chat.co.uk</a> from the address you signed up with and we'll update or remove it.</p></details>
+
+  <footer><a href="/">Parent Chat</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></footer>
+</main>
+
+<script>
+// Sign-ups are saved to Supabase (public.submit_business, always as
+// 'pending') and also posted to Netlify Forms, which emails the team.
+// Either one reaching us counts as sent.
+const SUPABASE_URL = "https://vhecnrfblhooigqbkizu.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_tpPgEzNnOnG8LzId8RWn7Q_Dt-4Bcsw";
+
+const form = document.getElementById("bizForm");
+const f = form.elements;
+const msgBox = document.getElementById("bzMsg");
+const desc = document.getElementById("bzDesc");
+desc.addEventListener("input", ()=>{ document.getElementById("bzDescCount").textContent = desc.value.length; });
+
+function esc(s){ return String(s||"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function show(kind, html){ msgBox.innerHTML = `<div class="msg ${kind}" role="${kind==="ok"?"status":"alert"}">${html}</div>`; }
+function fail(el, text){
+  form.querySelectorAll("[aria-invalid]").forEach(x=>x.removeAttribute("aria-invalid"));
+  if(el){ el.setAttribute("aria-invalid","true"); el.focus(); }
+  show("err", text);
+  return false;
+}
+// Add https:// if someone types "www.example.co.uk".
+function cleanUrl(v){
+  v = v.trim();
+  if(!v) return "";
+  if(!/^https?:\/\//i.test(v)) v = "https://" + v;
+  try{ const u = new URL(v); return u.hostname.includes(".") ? u.href : null; }catch(e){ return null; }
+}
+async function lookUpPostcode(pc){
+  try{
+    const res = await fetch("https://api.postcodes.io/postcodes/" + encodeURIComponent(pc));
+    if(res.status === 404) return {bad:true};
+    if(!res.ok) return {};
+    const j = await res.json();
+    return j.result ? {lat:j.result.latitude, lng:j.result.longitude, postcode:j.result.postcode} : {};
+  }catch(e){ return {}; } // can't reach the lookup: send it anyway, we can place it by hand
+}
+
+form.addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  if(f["bot-field"].value) return;
+  const v = id => document.getElementById(id).value.trim();
+  if(v("bzName").length < 2) return fail(f["business-name"], "Please add your business name.");
+  if(!v("bzCat")) return fail(f.category, "Please choose what kind of business it is.");
+  if(v("bzDesc").length < 20) return fail(desc, "Please tell parents a little more about it (at least 20 letters).");
+  if(v("bzTown").length < 2) return fail(f.town, "Please add your town.");
+  if(!v("bzPostcode")) return fail(f.postcode, "Please add your postcode.");
+  const web = cleanUrl(v("bzWeb")), book = cleanUrl(v("bzBook"));
+  if(web === null) return fail(f.website, "That website address doesn't look right. Try something like www.example.co.uk.");
+  if(book === null) return fail(f["booking-link"], "That booking link doesn't look right.");
+  if(v("bzContact").length < 2) return fail(f["contact-name"], "Please add your name.");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("bzEmail"))) return fail(f.email, "Please add an email address so we can tell you when you're live.");
+  if(!f.agree.checked) return fail(f.agree, "Please tick the box to confirm you may list this business.");
+  form.querySelectorAll("[aria-invalid]").forEach(x=>x.removeAttribute("aria-invalid"));
+
+  const btn = document.getElementById("bzSubmit");
+  btn.disabled = true; btn.textContent = "Sending…"; msgBox.innerHTML = "";
+  const geo = await lookUpPostcode(v("bzPostcode"));
+  if(geo.bad){ btn.disabled = false; btn.textContent = "Send my listing"; return fail(f.postcode, "We couldn't find that postcode. Please check it."); }
+  if(web) f.website.value = web;
+  if(book) f["booking-link"].value = book;
+  if(geo.postcode) f.postcode.value = geo.postcode;
+
+  const saveToDb = fetch(SUPABASE_URL + "/rest/v1/rpc/submit_business", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", apikey:SUPABASE_ANON_KEY, Authorization:"Bearer "+SUPABASE_ANON_KEY },
+    body: JSON.stringify({
+      p_name:v("bzName"), p_category:v("bzCat"), p_description:v("bzDesc"), p_town:v("bzTown"),
+      p_contact_name:v("bzContact"), p_contact_email:v("bzEmail"),
+      p_address:v("bzAddr")||null, p_postcode:f.postcode.value.trim(), p_lat:geo.lat ?? null, p_lng:geo.lng ?? null,
+      p_website:web||null, p_booking_url:book||null, p_ages:v("bzAges")||null, p_offer:v("bzOffer")||null,
+      p_contact_phone:v("bzPhone")||null, p_wants_featured:f["wants-featured"].checked
+    })
+  }).then(r=>r.ok).catch(()=>false);
+  const emailUs = fetch("/", {
+    method:"POST",
+    headers:{ "Content-Type":"application/x-www-form-urlencoded" },
+    body: new URLSearchParams(new FormData(form)).toString()
+  }).then(r=>r.ok).catch(()=>false);
+  const [saved, emailed] = await Promise.all([saveToDb, emailUs]);
+
+  if(saved || emailed){
+    const who = v("bzContact"), biz = v("bzName"), mail = v("bzEmail");
+    form.innerHTML = `<div class="done" role="status" tabindex="-1" id="bzDone">
+      <h3>Thank you, ${esc(who)}!</h3>
+      <p>We've got the details for <b>${esc(biz)}</b>. We'll check them and email <b>${esc(mail)}</b> when your listing is live, usually within 2 working days.</p>
+      <p><a href="/">See Parent Chat</a></p>
+    </div>`;
+    document.getElementById("bzDone").focus();
+  } else {
+    btn.disabled = false; btn.textContent = "Send my listing";
+    show("err", `Sorry, that didn't send. Please try again, or email the details to <a href="mailto:accounts@parent-chat.co.uk">accounts@parent-chat.co.uk</a>.`);
+  }
+});
+</script>
+</body>
+</html>
