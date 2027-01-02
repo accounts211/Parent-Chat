@@ -1257,18 +1257,31 @@ function isFeatured(p){
 }
 function adBadge(p){ return isFeatured(p) ? '<span class="badge ad">Featured · Ad</span> ' : ""; }
 function safeLink(u){ return /^https?:\/\//i.test(u||"") ? u : null; }
+// Tag links to a business's site so visits from us show in their own stats
+// (Google Analytics and most booking systems read utm_ tags).
+function tagLink(u){
+  try{
+    const url = new URL(u);
+    if(!url.searchParams.has("utm_source")){
+      url.searchParams.set("utm_source", "parentchat");
+      url.searchParams.set("utm_medium", "referral");
+      url.searchParams.set("utm_campaign", "listing");
+    }
+    return url.href;
+  }catch(e){ return u; }
+}
 // Description, offer and links for a business; nothing for other places.
 function bizDetailsHtml(p){
   const b = p.biz;
   if(!b) return "";
   const desc = (b.description||"").length > 160 ? b.description.slice(0,157).trim()+"…" : (b.description||"");
   return `${desc?`<p class="biz-desc">${escapeHtml(desc)}${b.ages?` <span style="white-space:nowrap;">· Ages ${escapeHtml(b.ages)}</span>`:""}</p>`:""}
-    ${b.offer?`<p class="biz-offer">🎁 ${escapeHtml(b.offer)}</p>`:""}`;
+    ${b.offer?`<p class="biz-offer">🎁 ${escapeHtml(b.offer)} <span style="font-weight:500;color:var(--muted);">· offer from the business</span></p>`:""}`;
 }
 function bizLinksHtml(p){
   const b = p.biz;
   if(!b) return "";
-  const web = safeLink(b.website), book = safeLink(b.booking_url);
+  const web = safeLink(b.website) && tagLink(b.website), book = safeLink(b.booking_url) && tagLink(b.booking_url);
   return `${web?`<a href="${escapeHtml(web)}" target="_blank" rel="noopener sponsored" data-biz-click="${b.id}">Website</a>`:""}${book?`<a href="${escapeHtml(book)}" target="_blank" rel="noopener sponsored" data-biz-click="${b.id}">Book</a>`:""}`;
 }
 function bizAttr(p){ return p.biz ? ` data-biz-view="${p.biz.id}"` : ""; }
